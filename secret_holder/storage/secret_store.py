@@ -1,0 +1,9 @@
+from typing import Protocol
+
+
+class SecretStore(Protocol):
+    def read(self, key: str) -> str | None: ...
+
+    def write(self, key: str, value: str) -> None: ...
+
+    def delete(self, key: str) -> None: ...
