@@ -1,0 +1,15 @@
+.env
+.venv/
+__pycache__/
+.DS_Store
+.pytest_cache/
+*.egg-info/
+prompts/*.md
+!prompts/*.example.md
+prompts/agents/*.md
+!prompts/agents/*.example.md
+voices/*
+!voices/.gitkeep
+voice_server/.venv/
+voice_server/server.pid
+voice_server/server.log
