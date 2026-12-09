@@ -1,5 +1,5 @@
 from PySide6.QtCore import Qt, Signal
-from PySide6.QtGui import QCloseEvent, QHideEvent
+from PySide6.QtGui import QCloseEvent, QHideEvent, QShowEvent
 from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -9,6 +9,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from secret_holder.ui.mac_title_bar import hide_native_title
 from secret_holder.ui.sidebar import Sidebar, WindowDragArea
 from secret_holder.ui.ui_context import UiContext
 from secret_holder.ui.widgets.factory import WidgetFactory
@@ -95,6 +96,10 @@ class MainWindow(QMainWindow):
             return
         event.ignore()
         self.hide()
+
+    def showEvent(self, event: QShowEvent) -> None:
+        super().showEvent(event)
+        hide_native_title(self)
 
     def hideEvent(self, event: QHideEvent) -> None:
         super().hideEvent(event)
