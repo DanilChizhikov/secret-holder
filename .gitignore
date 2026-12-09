@@ -13,3 +13,5 @@ voices/*
 voice_server/.venv/
 voice_server/server.pid
 voice_server/server.log
+build/
+dist/
