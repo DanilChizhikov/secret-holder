@@ -1,0 +1,645 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Secret Holder</title>
+<meta name="claude:search" content="Interactive mockup of a dark macOS desktop app for storing access tokens and bookmarks. Each row has a one-click copy button, secrets are masked, entries are filtered by search and tags, and a menu bar dropdown copies entries without opening the window. Includes add, edit, export and import dialogs and a settings screen with Keychain storage. Similar to a password manager or token vault.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: a narrow macOS window on a dimmed desktop, icon-only sidebar + scrolling entry list, menu bar dropdown above */
+  :root {
+    color-scheme: dark;
+    --desk-1: #2b2d31; --desk-2: #1b1c1f; --desk-3: #121315;
+    --menubar-bg: #1d1e2199; --menubar-fg: #c8c9cd; --menubar-strong: #f0f0f2;
+    --sidebar: #242427; --window: #1c1c1e; --raised: #2e2e31; --field: #151517; --dialog: #28282b; --popover: #2a2a2df5; --toast-bg: #38383c;
+    --line: #ffffff12; --line-strong: #ffffff22; --hover: #ffffff0a; --active: #ffffff12;
+    --text: #f2f2f4; --text-2: #c9cace; --muted: #a1a1a8; --faint: #85858d; --dim: #66666e;
+    --accent: #0a84ff; --accent-ink: #ffffff; --accent-text: #5eb0ff; --accent-soft: #0a84ff1c; --accent-line: #0a84ff3d;
+    --neutral-soft: #ffffff0a; --neutral-line: #ffffff14; --neutral-icon: #b4b4bb;
+    --ok: #32d74b; --amber: #f0b45a; --amber-soft: #f0b45a1a; --red: #ff8a80; --red-soft: #ff8a801a; --danger: #d9483e; --danger-ink: #ffffff;
+    --switch-off: #4a4a50; --knob: #ffffff; --backdrop: #000000a0; --shadow: #00000099;
+    --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --ease-out: cubic-bezier(.23, 1, .32, 1);
+  }
+  :root[data-palette="midnight"] {
+    --desk-1: #1c2431; --desk-2: #10151d; --desk-3: #090c11;
+    --menubar-bg: #10151d99; --menubar-fg: #c0c8d4; --menubar-strong: #eef2f8;
+    --sidebar: #131923; --window: #0e131b; --raised: #1c2430; --field: #0a0e14; --dialog: #161d28; --popover: #18202cf5; --toast-bg: #222b39;
+    --line: #b4c8ff10; --line-strong: #b4c8ff1e; --hover: #b4c8ff0a; --active: #b4c8ff12;
+    --text: #e8edf4; --text-2: #c0c8d4; --muted: #8f9aab; --faint: #748093; --dim: #556073;
+    --accent: #6f9cf5; --accent-ink: #0a1222; --accent-text: #9bbcff; --accent-soft: #6f9cf51a; --accent-line: #6f9cf538;
+    --neutral-soft: #b4c8ff08; --neutral-line: #b4c8ff14; --neutral-icon: #a3aec0;
+    --ok: #5fd39a; --switch-off: #2f3949; --backdrop: #04070bb0;
+  }
+  :root[data-palette="mono"] {
+    --desk-1: #2a2a2a; --desk-2: #1a1a1a; --desk-3: #101010;
+    --sidebar: #1f1f1f; --window: #171717; --raised: #2a2a2a; --field: #111111; --dialog: #222222; --popover: #242424f5; --toast-bg: #333333;
+    --text: #f5f5f5; --text-2: #cfcfcf; --muted: #a3a3a3; --faint: #858585; --dim: #636363;
+    --accent: #f5f5f5; --accent-ink: #111111; --accent-text: #ffffff; --accent-soft: #ffffff12; --accent-line: #ffffff2e;
+    --neutral-soft: #ffffff08; --neutral-line: #ffffff12; --neutral-icon: #a8a8a8;
+    --ok: #9be3a8; --switch-off: #444444;
+  }
+  :root[data-palette="indigo"] {
+    --desk-1: #262b38; --desk-2: #171b25; --desk-3: #0e1118;
+    --menubar-bg: #171b2599;
+    --sidebar: #1b2030; --window: #151925; --raised: #252b3c; --field: #10131c; --dialog: #1e2433; --popover: #1f2535f5; --toast-bg: #2d3446;
+    --line: #c8d2ff12; --line-strong: #c8d2ff22; --hover: #c8d2ff0c; --active: #c8d2ff14;
+    --text: #eef0f8; --text-2: #c6cadb; --muted: #9ba1b8; --faint: #7f859c; --dim: #60667c;
+    --accent: #7b8cff; --accent-ink: #0c1030; --accent-text: #a8b3ff; --accent-soft: #7b8cff1f; --accent-line: #7b8cff40;
+    --neutral-soft: #c8d2ff0a; --neutral-line: #c8d2ff16; --neutral-icon: #aab0c6;
+    --switch-off: #3c4357;
+  }
+  :root[data-palette="light"] {
+    color-scheme: light;
+    --desk-1: #eef0f4; --desk-2: #dfe2e8; --desk-3: #cfd3db;
+    --menubar-bg: #ffffffa8; --menubar-fg: #3a3a3e; --menubar-strong: #1d1d1f;
+    --sidebar: #ececef; --window: #ffffff; --raised: #f2f2f5; --field: #f6f6f8; --dialog: #ffffff; --popover: #fafafaf5; --toast-bg: #ffffff;
+    --line: #0000000f; --line-strong: #0000001c; --hover: #00000008; --active: #0000000e;
+    --text: #1d1d1f; --text-2: #3c3c40; --muted: #6e6e73; --faint: #8a8a90; --dim: #a9a9ae;
+    --accent: #0a6cff; --accent-ink: #ffffff; --accent-text: #0a5fd6; --accent-soft: #0a6cff12; --accent-line: #0a6cff33;
+    --neutral-soft: #0000000a; --neutral-line: #00000012; --neutral-icon: #5b5b61;
+    --ok: #1f9d48; --amber: #b7791f; --amber-soft: #b7791f1a; --red: #d1453b; --red-soft: #d1453b14; --danger: #d1453b;
+    --switch-off: #d0d0d5; --backdrop: #00000040; --shadow: #00000030;
+  }
+  * { box-sizing: border-box; }
+  html, body { background: var(--desk-3); color: var(--text); }
+  body { margin: 0; font-family: var(--font-ui); font-size: 13px; -webkit-font-smoothing: antialiased; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  button:disabled { cursor: default; opacity: .4; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+  h1, h2, h3, p { margin: 0; }
+  a { color: inherit; }
+
+  .desktop { min-height: 100vh; position: relative; padding-block: 62px 40px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); background: radial-gradient(ellipse at 50% 40%, var(--desk-1) 0%, var(--desk-2) 47%, var(--desk-3) 100%); }
+  .menubar { position: absolute; inset: 0 0 auto; height: 30px; display: flex; align-items: center; gap: 22px; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); font-size: 12px; color: var(--menubar-fg); background: var(--menubar-bg); border-bottom: 1px solid var(--line); }
+  .menubar strong { color: var(--menubar-strong); font-weight: 600; }
+  .menubar .right { margin-left: auto; display: flex; align-items: center; gap: 18px; }
+  .menubar button { background: transparent; border: 0; padding: 3px 8px; border-radius: 5px; display: flex; color: var(--menubar-strong); }
+  .menubar button[aria-expanded=true] { background: var(--active); }
+  .menubar button svg { width: 16px; height: 16px; }
+
+  .window { position: relative; margin: 0 auto; width: min(560px, 100%); height: min(720px, calc(100vh - 150px)); min-height: 600px; display: grid; grid-template-columns: 58px minmax(0, 1fr); overflow: hidden; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--window); box-shadow: 0 30px 90px var(--shadow); }
+  .sidebar { background: var(--sidebar); padding: 0 7px 14px; display: flex; flex-direction: column; align-items: stretch; border-right: 1px solid var(--line); min-height: 0; }
+  .traffic { display: flex; gap: 4px; height: 46px; align-items: center; justify-content: center; }
+  .traffic span { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; }
+  .traffic span:nth-child(2) { background: #febc2e; } .traffic span:nth-child(3) { background: #28c840; }
+  .brand { display: flex; justify-content: center; padding: 6px 0 20px; }
+  .brand > div:last-child, .nav-label, .nav-text, .nav-count, .sidebar-bottom small, .sidebar-status .label { display: none; }
+  .appmark { width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; box-shadow: 0 3px 9px var(--shadow); }
+  .appmark svg { width: 19px; height: 19px; stroke-width: 2; }
+  nav { display: grid; gap: 3px; }
+  .nav-item { width: 100%; display: flex; align-items: center; justify-content: center; padding: 10px 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); }
+  .nav-item svg { width: 18px; height: 18px; }
+  .nav-item.active { background: var(--active); color: var(--text); }
+  .nav-item.active svg { color: var(--accent-text); }
+  .nav-gap { height: 14px; }
+  .sidebar-bottom { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); display: flex; justify-content: center; }
+  .sidebar-status { display: flex; align-items: center; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex-shrink: 0; display: inline-block; }
+  .dot.amber { background: var(--amber); } .dot.red { background: var(--red); } .dot.gray { background: var(--faint); }
+
+  .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .toolbar { height: 46px; min-height: 46px; display: flex; align-items: center; gap: 9px; padding: 0 18px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+  .toolbar .slash { color: var(--dim); } .toolbar .current { color: var(--text-2); }
+  .toolbar-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+  .preview-tag { border: 1px solid var(--line-strong); color: var(--faint); border-radius: 4px; font-size: 9px; padding: 3px 6px; letter-spacing: .6px; }
+  .content { flex: 1; min-height: 0; overflow-y: auto; padding: 22px 18px 20px; scrollbar-width: thin; }
+  .footer { min-height: 38px; padding: 9px 18px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 10px; color: var(--faint); }
+  .footer span { display: flex; align-items: center; gap: 6px; } .footer .dot { width: 5px; height: 5px; }
+
+  .page-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
+  h1 { font-size: 21px; font-weight: 600; letter-spacing: -.5px; line-height: 1.3; text-wrap: balance; }
+  .subtitle { color: var(--muted); font-size: 11px; margin-top: 5px; line-height: 1.6; }
+
+  .button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 30px; padding: 6px 11px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--raised); color: var(--text-2); font-size: 11px; white-space: nowrap; text-decoration: none; transition: transform 160ms var(--ease-out), background-color 160ms ease; }
+  .button svg { width: 14px; height: 14px; }
+  .button:active:not(:disabled) { transform: scale(.97); }
+  .button.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; font-weight: 600; }
+  .button.quiet { background: transparent; }
+  .button.danger { background: var(--danger); color: var(--danger-ink); border-color: transparent; }
+  .button.copied { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
+  .icon-button { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); text-decoration: none; flex-shrink: 0; }
+  .icon-button svg { width: 16px; height: 16px; }
+
+  .filters { display: grid; gap: 9px; margin-bottom: 12px; }
+  .search { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 0 10px; height: 32px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--field); color: var(--faint); }
+  .search svg { width: 14px; height: 14px; }
+  .search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font-size: 12px; outline: none; }
+  .search input::placeholder { color: var(--dim); }
+  .search kbd { font-family: var(--font-ui); font-size: 10px; color: var(--dim); }
+  .chips { display: flex; gap: 5px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--line-strong); background: transparent; color: var(--muted); border-radius: 20px; padding: 3px 10px; font-size: 11px; display: inline-flex; gap: 5px; align-items: center; }
+  .chip small { color: var(--dim); font-size: 10px; font-variant-numeric: tabular-nums; }
+  .chip[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent-text); }
+  .chip[aria-pressed=true] small { color: var(--accent-text); opacity: .75; }
+
+  .section-bar { display: flex; align-items: center; gap: 8px; margin: 18px 0 9px; }
+  .section-bar:first-of-type { margin-top: 4px; }
+  .section-bar h2 { font-size: 10px; font-weight: 600; letter-spacing: .9px; color: var(--faint); }
+  .section-bar .count { color: var(--dim); font-size: 10px; }
+  .list { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 11px; padding: 10px 10px 10px 12px; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .row-icon { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); border: 1px solid var(--accent-line); }
+  .row-icon.link { background: var(--neutral-soft); color: var(--neutral-icon); border-color: var(--neutral-line); }
+  .row-icon svg { width: 16px; height: 16px; }
+  .row-text { min-width: 0; }
+  .row-title { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 550; min-width: 0; }
+  .row-title > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-meta { display: flex; align-items: center; gap: 6px; margin-top: 5px; font-size: 10px; color: var(--faint); min-width: 0; }
+  .row-meta code { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .row-meta code.revealed { color: var(--accent-text); }
+  .row-meta code.locked { color: var(--red); font-family: var(--font-ui); }
+  .row-meta .sep { color: var(--dim); }
+  .row-meta .login { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row-tags { display: inline-flex; gap: 4px; flex-shrink: 0; }
+  .tag { font-size: 9px; padding: 1px 6px; border-radius: 4px; border: 1px solid var(--line-strong); color: var(--muted); }
+  .badge { font-size: 9px; font-weight: 500; padding: 2px 6px; border-radius: 4px; white-space: nowrap; flex-shrink: 0; }
+  .badge.amber { color: var(--amber); background: var(--amber-soft); }
+  .badge.red { color: var(--red); background: var(--red-soft); }
+  .row-actions { display: flex; align-items: center; gap: 2px; }
+  .row-actions .button { min-width: 104px; }
+
+  .hint { display: flex; align-items: flex-start; gap: 8px; margin-top: 14px; color: var(--faint); font-size: 10px; line-height: 1.7; }
+  .hint svg { width: 13px; height: 13px; margin-top: 2px; }
+  .empty { padding: 38px 20px; text-align: center; color: var(--muted); font-size: 11px; line-height: 1.8; display: grid; justify-items: center; gap: 12px; }
+  .empty-icon { width: 46px; height: 46px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-text); border: 1px solid var(--accent-line); }
+  .empty-icon svg { width: 22px; height: 22px; }
+  .empty strong { color: var(--text); font-size: 13px; font-weight: 550; display: block; }
+  .error-banner { display: flex; gap: 10px; align-items: flex-start; margin-bottom: 16px; padding: 11px 13px; border: 1px solid var(--red-soft); background: var(--red-soft); border-radius: 8px; color: var(--red); font-size: 11px; line-height: 1.6; }
+  .error-banner svg { width: 15px; height: 15px; margin-top: 2px; }
+  .error-banner .button { margin-left: auto; }
+
+  .panel { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .setting { display: flex; align-items: center; gap: 12px; padding: 13px 14px; flex-wrap: wrap; }
+  .setting + .setting { border-top: 1px solid var(--line); }
+  .setting-icon { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: var(--neutral-soft); color: var(--neutral-icon); border: 1px solid var(--neutral-line); flex-shrink: 0; }
+  .setting-icon.off { opacity: .6; }
+  .setting-icon svg { width: 16px; height: 16px; }
+  .setting-text { flex: 1 1 200px; min-width: 0; }
+  .setting-text h3 { font-size: 12px; font-weight: 550; display: flex; align-items: center; gap: 7px; }
+  .setting-text p { color: var(--muted); font-size: 10px; margin-top: 4px; line-height: 1.6; }
+  .setting-text code { font-family: var(--font-mono); font-size: 10px; color: var(--text-2); word-break: break-all; }
+  .setting-actions { display: flex; gap: 6px; margin-left: auto; }
+  .pill { font-size: 9px; font-weight: 500; padding: 2px 7px; border-radius: 10px; }
+  .pill.on { color: var(--accent-text); background: var(--accent-soft); }
+  .pill.soon { color: var(--faint); background: var(--neutral-soft); }
+  .switch { width: 32px; height: 19px; border-radius: 15px; border: 0; padding: 2px; background: var(--switch-off); display: inline-flex; transition: background-color 160ms ease; }
+  .switch span { width: 15px; height: 15px; border-radius: 50%; background: var(--knob); box-shadow: 0 1px 3px #0004; transition: transform 160ms var(--ease-out); }
+  .switch[aria-checked=true] { background: var(--accent); } .switch[aria-checked=true] span { transform: translateX(13px); }
+  :root[data-palette="mono"] .switch[aria-checked=true] span { background: #111111; }
+
+  dialog { padding: 0; width: min(420px, calc(100vw - 32px)); color: var(--text); background: var(--dialog); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 25px 80px var(--shadow); }
+  dialog::backdrop { background: var(--backdrop); }
+  .dialog-body { padding: 22px 22px 18px; }
+  .dialog-icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; margin-bottom: 14px; background: var(--accent-soft); color: var(--accent-text); border: 1px solid var(--accent-line); }
+  .dialog-icon.warn { background: var(--red-soft); color: var(--red); border-color: var(--red-soft); }
+  dialog h2 { font-size: 16px; font-weight: 600; letter-spacing: -.3px; line-height: 1.4; }
+  .dialog-description { font-size: 12px; color: var(--muted); line-height: 1.7; margin-top: 10px; }
+  .dialog-description strong { color: var(--text); font-weight: 550; }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 13px 18px; border-top: 1px solid var(--line); background: var(--hover); }
+  .dialog-actions .left { margin-right: auto; color: var(--red); border-color: transparent; }
+  .form { display: grid; gap: 13px; margin-top: 16px; }
+  .field { display: grid; gap: 6px; font-size: 11px; color: var(--text-2); }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field input, .field textarea { width: 100%; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--field); color: var(--text); padding: 8px 10px; font-size: 12px; }
+  .field textarea { resize: vertical; min-height: 60px; line-height: 1.5; }
+  .field .mono { font-family: var(--font-mono); }
+  .field small { color: var(--faint); font-size: 10px; line-height: 1.6; }
+  .field-error { color: var(--red); font-size: 11px; }
+  .input-wrap { position: relative; }
+  .input-wrap input { padding-right: 40px; }
+  .input-wrap .icon-button { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); }
+  .segmented { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--field); }
+  .segmented button { display: flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 5px; background: transparent; color: var(--muted); padding: 6px 8px; font-size: 11px; }
+  .segmented button svg { width: 14px; height: 14px; }
+  .segmented button[aria-pressed=true] { background: var(--raised); color: var(--text); box-shadow: 0 1px 2px #0002; }
+  .file-pick { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px dashed var(--line-strong); border-radius: 6px; color: var(--muted); font-size: 11px; }
+  .file-pick code { font-family: var(--font-mono); color: var(--text-2); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .file-pick .button { margin-left: auto; }
+
+  #tray { position: absolute; top: 34px; right: max(70px, env(safe-area-inset-right, 0px)); width: 290px; padding: 7px; z-index: 20; background: var(--popover); color: var(--text); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 14px 45px var(--shadow); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  .tray-search { display: flex; align-items: center; gap: 7px; margin: 3px 3px 6px; padding: 0 9px; height: 30px; border-radius: 6px; background: var(--field); border: 1px solid var(--line-strong); color: var(--faint); }
+  .tray-search svg { width: 13px; height: 13px; }
+  .tray-search input { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text); font-size: 11px; outline: none; }
+  .tray-label { padding: 6px 10px 4px; font-size: 9px; letter-spacing: .8px; color: var(--dim); font-weight: 600; }
+  .tray-item { width: 100%; display: flex; align-items: center; gap: 9px; padding: 7px 10px; border: 0; border-radius: 5px; background: transparent; color: var(--text-2); font-size: 11px; text-align: left; }
+  .tray-item svg { width: 14px; height: 14px; color: var(--faint); }
+  .tray-item .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tray-item span.k { margin-left: auto; color: var(--dim); font-size: 10px; flex-shrink: 0; }
+  .tray-separator { height: 1px; margin: 5px; background: var(--line); }
+  .tray-empty { padding: 8px 10px; color: var(--faint); font-size: 11px; }
+
+  .toast { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); padding: 11px 16px; background: var(--toast-bg); color: var(--text); border: 1px solid var(--line-strong); border-radius: 9px; box-shadow: 0 8px 30px var(--shadow); font-size: 11px; opacity: 0; transform: translate(-50%, 120%); pointer-events: none; transition: opacity 300ms ease, transform 300ms var(--ease-out); }
+  .toast.visible { opacity: 1; transform: translate(-50%, 0); }
+  .toast svg { width: 15px; height: 15px; color: var(--ok); }
+
+  .prototype-controls { width: min(560px, 100%); margin: 18px auto 0; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; font-size: 10px; color: var(--faint); }
+  .prototype-controls strong { width: 100%; font-weight: 450; color: var(--muted); }
+  .prototype-controls label { display: flex; align-items: center; gap: 8px; }
+  .prototype-controls select { background: var(--window); border: 1px solid var(--line-strong); border-radius: 5px; color: var(--text-2); font-size: 11px; padding: 5px 7px; }
+  .prototype-controls button { margin-left: auto; border: 0; background: transparent; color: var(--muted); padding: 4px; font-size: 10px; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .button:not(:disabled):hover { filter: brightness(1.08); }
+    .nav-item:hover { background: var(--hover); } .nav-item.active:hover { background: var(--active); }
+    .icon-button:hover { background: var(--hover); color: var(--text); }
+    .chip:hover { color: var(--text-2); }
+    .row:hover { background: var(--hover); }
+    .tray-item:hover { background: var(--accent); color: var(--accent-ink); }
+    .tray-item:hover svg, .tray-item:hover span.k { color: var(--accent-ink); }
+  }
+  @supports (transition-behavior: allow-discrete) {
+    dialog { opacity: 0; transform: scale(.96); transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out), display 220ms allow-discrete, overlay 220ms allow-discrete; }
+    dialog[open] { opacity: 1; transform: scale(1); }
+    @starting-style { dialog[open] { opacity: 0; transform: scale(.96); } }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition-duration: 0ms !important; }
+    .toast, .toast.visible { transform: translate(-50%, 0); }
+  }
+  @media (max-width: 620px) {
+    .menubar .optional { display: none; }
+    #tray { right: max(12px, env(safe-area-inset-right, 0px)); }
+  }
+  @media (max-width: 480px) {
+    .window { height: calc(100vh - 140px); min-height: 560px; }
+    .content { padding: 18px 12px; }
+    .toolbar, .footer { padding-left: 12px; padding-right: 12px; }
+    .preview-tag { display: none; }
+    .page-heading > .button .label, .row-actions .button .label { display: none; }
+    .row-actions .button { min-width: 0; padding: 6px 8px; }
+    .row { grid-template-columns: 28px minmax(0, 1fr) auto; gap: 8px; padding: 9px; }
+    .row-icon { width: 28px; height: 28px; }
+    .row-tags, .row-meta .login, .row-meta .sep, .row-actions [data-reveal], .row-actions [data-open] { display: none; }
+    .footer > :last-child { display: none; }
+    .field-row { grid-template-columns: 1fr; }
+    #tray { width: min(290px, calc(100vw - 24px)); }
+  }
+</style>
+
+<svg aria-hidden="true" style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m10.8 12.2 8.7-8.7M16 7l3 3M14 9l2 2"/></symbol>
+  <symbol id="i-vault" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="12" cy="12" r="3.5"/><path d="M12 8.5V7m0 10v-1.5M15.5 12H17M7 12h1.5M7 20v1.5M17 20v1.5"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 13 9 5 9-5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h7m6 0h3M4 12h2m6 0h8M4 18h10m6 0h0"/><circle cx="14" cy="6" r="3"/><circle cx="9" cy="12" r="3"/><circle cx="17" cy="18" r="3"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-2.2 3.2M6.6 6.6C3.8 8.4 2 12 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M3 3l18 18M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4m-4 4 4-4 4 4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11m-4-4 4 4 4-4"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10h.01"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 24 24"><path d="m10.3 3-8 14a2 2 0 0 0 1.7 3h16a2 2 0 0 0 1.7-3l-8-14a2 2 0 0 0-3.4 0Z"/><path d="M12 8v5m0 4h.01"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></symbol>
+  <symbol id="i-menubar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9m-6-6a9 9 0 1 0 12 0"/></symbol>
+  <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></symbol>
+</svg>
+
+<div class="desktop">
+  <header class="menubar" aria-label="Строка меню macOS">
+    <strong aria-hidden="true">●</strong><strong>Secret Holder</strong><span>Файл</span><span class="optional">Правка</span><span class="optional">Окно</span>
+    <div class="right"><button id="tray-trigger" aria-label="Меню Secret Holder в строке меню" aria-expanded="false" aria-controls="tray"><svg><use href="#i-key"/></svg></button><span class="optional">Ср, 9 дек.</span><span>12:30</span></div>
+  </header>
+  <div id="tray" hidden></div>
+
+  <div class="window">
+    <aside class="sidebar">
+      <div class="traffic" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="brand"><div class="appmark"><svg><use href="#i-key"/></svg></div><div><div class="brand-name">Secret Holder</div><small>Токены и ссылки</small></div></div>
+      <div class="nav-label">ЗАПИСИ</div>
+      <nav aria-label="Разделы">
+        <button class="nav-item" data-page="all" title="Все записи"><svg><use href="#i-layers"/></svg><span class="nav-text">Все записи</span><span class="nav-count" id="count-all"></span></button>
+        <button class="nav-item" data-page="secret" title="Секреты"><svg><use href="#i-key"/></svg><span class="nav-text">Секреты</span><span class="nav-count" id="count-secret"></span></button>
+        <button class="nav-item" data-page="link" title="Ссылки"><svg><use href="#i-globe"/></svg><span class="nav-text">Ссылки</span><span class="nav-count" id="count-link"></span></button>
+        <div class="nav-gap"></div>
+        <button class="nav-item" data-page="settings" title="Настройки"><svg><use href="#i-sliders"/></svg><span class="nav-text">Настройки</span></button>
+      </nav>
+      <div class="sidebar-bottom"><div class="sidebar-status" id="sidebar-status"></div><small>Хранится на этом Mac</small></div>
+    </aside>
+    <main class="main">
+      <div class="toolbar"><span>Secret Holder</span><span class="slash">/</span><span class="current" id="breadcrumb"></span><div class="toolbar-right"><span class="preview-tag">МАКЕТ</span></div></div>
+      <div class="content" id="content"></div>
+      <footer class="footer"><span id="footer-status"></span><span>Двойной клик по строке тоже копирует</span></footer>
+    </main>
+  </div>
+
+  <div class="prototype-controls">
+    <strong>Интерактивный макет · демонстрационные данные, токены ненастоящие</strong>
+        <label for="scenario">Состояние <select id="scenario"><option value="normal">Обычное</option><option value="empty">Пустое хранилище</option><option value="denied">Нет доступа к Связке ключей</option></select></label>
+    <button id="reset-demo" type="button">Сбросить макет</button>
+  </div>
+</div>
+
+<dialog id="modal" aria-labelledby="modal-title"></dialog>
+<div class="toast" role="status" aria-live="polite" id="toast"></div>
+
+<script>
+'use strict';
+const DEMO_TODAY = new Date('2026-12-09T12:00:00');
+const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const initial_entries = [
+  {id:'gh', kind:'secret', title:'GitHub · personal', value:'ghp_EXAMPLE00000000000000000000000003f2a', login:'dev-account', tags:['git','work'], expires:'2026-12-15', note:'Права: repo, read:org'},
+  {id:'gl', kind:'secret', title:'GitLab · CI deploy', value:'glpat-EXAMPLE000000000a91c', login:'ci-bot', tags:['git','ci'], expires:'2026-12-07', note:''},
+  {id:'npm', kind:'secret', title:'npm · publish', value:'npm_EXAMPLE0000000000000000000000007be0', login:'', tags:['registry'], expires:'', note:''},
+  {id:'aws', kind:'secret', title:'AWS · staging access key', value:'AKIAEXAMPLE00000QX4D', login:'deploy-staging', tags:['cloud','work'], expires:'2027-03-01', note:''},
+  {id:'sentry', kind:'secret', title:'Sentry · auth token', value:'sntrys_EXAMPLE0000000000000000e44b', login:'', tags:['work'], expires:'', note:''},
+  {id:'pulls', kind:'link', title:'GitHub · мои pull requests', url:'https://github.com/pulls', tags:['git','work'], note:''},
+  {id:'pipes', kind:'link', title:'GitLab · пайплайны', url:'https://gitlab.com/dashboard/merge_requests', tags:['git','ci'], note:''},
+  {id:'graf', kind:'link', title:'Grafana · staging', url:'https://grafana.com/docs/grafana/latest/', tags:['work'], note:''},
+  {id:'aws-console', kind:'link', title:'AWS Console', url:'https://console.aws.amazon.com/', tags:['cloud'], note:''}
+];
+let entries = structuredClone(initial_entries);
+let page = 'all';
+let active_tag = null;
+let query = '';
+let tray_query = '';
+let scenario = 'normal';
+let revealed = new Set();
+let copied_id = null;
+let copied_timer, toast_timer;
+const modal = document.querySelector('#modal');
+const labels = {all:'Все записи', secret:'Секреты', link:'Ссылки', settings:'Настройки'};
+
+function days_until(date) { return Math.round((new Date(date + 'T12:00:00') - DEMO_TODAY) / 86400000); }
+function expiry_badge(entry) {
+  if (entry.kind !== 'secret' || !entry.expires) return '';
+  const days = days_until(entry.expires);
+  if (days < 0) return `<span class="badge red">истёк ${-days} дн. назад</span>`;
+  if (days <= 14) return `<span class="badge amber">истекает через ${days} дн.</span>`;
+  return '';
+}
+function mask(value) {
+  const match = value.match(/^[A-Za-z]{2,7}[_-]/);
+  const prefix = match ? match[0] : value.slice(0, 4);
+  return prefix + '••••••••' + value.slice(-4);
+}
+function domain_path(url) { return url.replace(/^https?:\/\//, '').replace(/\/$/, ''); }
+function visible_entries() {
+  const q = query.trim().toLocaleLowerCase();
+  return entries.filter(e => (page === 'all' || e.kind === page)
+    && (!active_tag || e.tags.includes(active_tag))
+    && (!q || [e.title, e.login, e.url, ...e.tags].some(v => v && v.toLocaleLowerCase().includes(q))));
+}
+function all_tags(list) {
+  const counts = new Map();
+  list.forEach(e => e.tags.forEach(t => counts.set(t, (counts.get(t) || 0) + 1)));
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+}
+function toast(message) {
+  clearTimeout(toast_timer);
+  const el = document.querySelector('#toast');
+  el.innerHTML = `${icon('check')}<span>${esc(message)}</span>`;
+  el.classList.add('visible');
+  toast_timer = setTimeout(() => el.classList.remove('visible'), 2600);
+}
+function copy_entry(id) {
+  const entry = entries.find(e => e.id === id);
+  if (!entry) return;
+  if (entry.kind === 'secret' && scenario === 'denied') { toast('Нет доступа к Связке ключей — значение не скопировано'); return; }
+  const text = entry.kind === 'secret' ? entry.value : entry.url;
+  try { navigator.clipboard?.writeText(text).catch(() => {}); } catch (error) {}
+  copied_id = id;
+  clearTimeout(copied_timer);
+  copied_timer = setTimeout(() => { copied_id = null; render(); }, 1400);
+  toast(`Скопировано: ${entry.title}`);
+  render();
+}
+
+function heading(title, subtitle, action = '') {
+  return `<div class="page-heading"><div><h1>${title}</h1><p class="subtitle">${subtitle}</p></div>${action}</div>`;
+}
+function denied_banner() {
+  return scenario === 'denied' ? `<div class="error-banner">${icon('warning')}<span>macOS не дала доступ к Связке ключей, поэтому значения секретов недоступны. Нажмите «Повторить» и разрешите доступ в системном окне.</span><button class="button quiet" data-action="retry">Повторить</button></div>` : '';
+}
+function render_row(e) {
+  const is_copied = copied_id === e.id;
+  const copy_label = is_copied ? 'Скопировано' : 'Копировать';
+  const copy_button = `<button class="button ${is_copied ? 'copied' : 'primary'}" data-copy="${e.id}" ${e.kind === 'secret' && scenario === 'denied' ? 'disabled' : ''} aria-label="${copy_label} ${esc(e.title)}">${icon(is_copied ? 'check' : 'copy')}<span class="label">${copy_label}</span></button>`;
+  const tags = e.tags.length ? `<span class="row-tags">${e.tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</span>` : '';
+  let meta, actions;
+  if (e.kind === 'secret') {
+    const shown = revealed.has(e.id);
+    const value = scenario === 'denied' ? '<code class="locked">Нет доступа</code>' : `<code class="${shown ? 'revealed' : ''}">${esc(shown ? e.value : mask(e.value))}</code>`;
+    meta = value + (e.login ? `<span class="sep">·</span><span class="login">${esc(e.login)}</span>` : '') + tags;
+    actions = `<button class="icon-button" data-reveal="${e.id}" ${scenario === 'denied' ? 'disabled' : ''} aria-label="${shown ? 'Скрыть' : 'Показать'} значение" title="${shown ? 'Скрыть' : 'Показать'}">${icon(shown ? 'eye-off' : 'eye')}</button>`;
+  } else {
+    meta = `<code>${esc(domain_path(e.url))}</code>` + tags;
+    actions = `<a class="icon-button" data-open href="${esc(e.url)}" target="_blank" rel="noopener" aria-label="Открыть ${esc(e.title)} в браузере" title="Открыть в браузере">${icon('external')}</a>`;
+  }
+  return `<div class="row" data-row="${e.id}"><div class="row-icon ${e.kind}">${icon(e.kind === 'secret' ? 'key' : 'globe')}</div><div class="row-text"><div class="row-title"><span>${esc(e.title)}</span>${expiry_badge(e)}</div><div class="row-meta">${meta}</div></div><div class="row-actions">${actions}${copy_button}<button class="icon-button" data-edit="${e.id}" aria-label="Изменить ${esc(e.title)}" title="Изменить">${icon('more')}</button></div></div>`;
+}
+function render_list() {
+  const scope = entries.filter(e => page === 'all' || e.kind === page);
+  const add_label = page === 'link' ? 'Добавить ссылку' : page === 'secret' ? 'Добавить секрет' : 'Добавить';
+  const subtitle = {all:'Секреты и ссылки в одном месте. Кнопка «Копировать» кладёт значение в буфер.', secret:'Токены и ключи. Значения хранятся в Связке ключей macOS.', link:'Сайты, которые нужны под рукой. Скопируйте адрес или откройте в браузере.'}[page];
+  const head = heading(labels[page], subtitle, `<button class="button primary" data-action="add">${icon('plus')}<span class="label">${add_label}</span></button>`);
+  if (!entries.length) {
+    return head + `<div class="list"><div class="empty"><div class="empty-icon">${icon('vault')}</div><div><strong>Здесь пока пусто</strong>Добавьте первый токен или ссылку, либо импортируйте резервную копию.</div><div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="button primary" data-action="add">${icon('plus')}Добавить запись</button><button class="button quiet" data-action="import">${icon('download')}Импортировать</button></div></div></div>`;
+  }
+  const tags = all_tags(scope);
+  const filters = `<div class="filters"><label class="search">${icon('search')}<input id="search" placeholder="Найти по названию, логину, адресу" value="${esc(query)}" autocomplete="off" aria-label="Поиск"><kbd>⌘F</kbd></label><div class="chips" role="group" aria-label="Теги"><button class="chip" data-tag="" aria-pressed="${!active_tag}">Все<small>${scope.length}</small></button>${tags.map(([t, n]) => `<button class="chip" data-tag="${esc(t)}" aria-pressed="${active_tag === t}">${esc(t)}<small>${n}</small></button>`).join('')}</div></div>`;
+  const list = visible_entries();
+  const empty_search = `<div class="list"><div class="empty">Ничего не найдено${query ? ` по запросу «${esc(query)}»` : ''}${active_tag ? ` с тегом ${esc(active_tag)}` : ''}.<button class="button quiet" data-action="clear-filters">Сбросить фильтры</button></div></div>`;
+  let body;
+  if (!list.length) body = empty_search;
+  else if (page === 'all') {
+    const secrets = list.filter(e => e.kind === 'secret'), links = list.filter(e => e.kind === 'link');
+    body = (secrets.length ? `<div class="section-bar"><h2>СЕКРЕТЫ</h2><span class="count">${secrets.length}</span></div><div class="list">${secrets.map(render_row).join('')}</div>` : '')
+      + (links.length ? `<div class="section-bar"><h2>ССЫЛКИ</h2><span class="count">${links.length}</span></div><div class="list">${links.map(render_row).join('')}</div>` : '');
+  } else body = `<div class="list">${list.map(render_row).join('')}</div>`;
+  return head + denied_banner() + filters + body + `<p class="hint">${icon('info')}<span>Секреты в буфере помечаются как скрытые, поэтому менеджеры буфера обмена их не сохраняют. Любую запись можно скопировать из меню в строке меню, не открывая окно.</span></p>`;
+}
+function render_settings() {
+  const keychain_ok = scenario !== 'denied';
+  return heading('Настройки', 'Где хранятся записи, резервные копии и поведение приложения.')
+    + `<div class="section-bar"><h2>ХРАНИЛИЩЕ</h2></div><div class="panel">
+      <div class="setting"><div class="setting-icon" style="${keychain_ok ? '' : 'color:var(--red)'}">${icon('lock')}</div><div class="setting-text"><h3>Связка ключей macOS<span class="pill ${keychain_ok ? 'on' : 'soon'}" ${keychain_ok ? '' : 'style="color:var(--red);background:var(--red-soft)"'}>${keychain_ok ? 'Активно' : 'Нет доступа'}</span></h3><p>Значения секретов шифрует macOS. Названия, теги и ссылки лежат в <code>~/Library/Application Support/SecretHolder</code>.</p></div>${keychain_ok ? '' : '<div class="setting-actions"><button class="button quiet" data-action="retry">Повторить</button></div>'}</div>
+      <div class="setting"><div class="setting-icon off">${icon('server')}</div><div class="setting-text"><h3>Удалённый сервер<span class="pill soon">Скоро</span></h3><p>Синхронизация между компьютерами через ваш сервер. Появится в следующих версиях.</p></div><div class="setting-actions"><button class="button quiet" disabled>Подключить</button></div></div>
+    </div>
+    <div class="section-bar"><h2>РЕЗЕРВНАЯ КОПИЯ</h2></div><div class="panel">
+      <div class="setting"><div class="setting-icon">${icon('upload')}</div><div class="setting-text"><h3>Экспорт</h3><p>Все записи вместе со значениями в один файл <code>.shbackup</code>, зашифрованный вашим паролем.</p></div><div class="setting-actions"><button class="button quiet" data-action="export" ${entries.length && keychain_ok ? '' : 'disabled'}>Экспортировать…</button></div></div>
+      <div class="setting"><div class="setting-icon">${icon('download')}</div><div class="setting-text"><h3>Импорт</h3><p>Загрузить записи из файла <code>.shbackup</code>. Можно пропускать или заменять совпадающие записи.</p></div><div class="setting-actions"><button class="button quiet" data-action="import" ${keychain_ok ? '' : 'disabled'}>Импортировать…</button></div></div>
+    </div>
+    <div class="section-bar"><h2>ПРИЛОЖЕНИЕ</h2></div><div class="panel">
+      <div class="setting"><div class="setting-icon">${icon('menubar')}</div><div class="setting-text"><h3>Значок в строке меню</h3><p>Быстрое копирование записей без открытия окна.</p></div><button class="switch" role="switch" aria-checked="true" aria-label="Значок в строке меню" data-action="toggle"><span></span></button></div>
+      <div class="setting"><div class="setting-icon">${icon('window')}</div><div class="setting-text"><h3>Закрытие окна</h3><p>Окно прячется, приложение остаётся в строке меню. Полный выход — ⌘Q.</p></div></div>
+    </div>`;
+}
+function render_tray() {
+  const q = tray_query.trim().toLocaleLowerCase();
+  const items = entries.filter(e => !q || e.title.toLocaleLowerCase().includes(q) || e.tags.some(t => t.includes(q))).slice(0, 7);
+  const list = items.length ? items.map(e => `<button class="tray-item" data-copy="${e.id}">${icon(e.kind === 'secret' ? 'key' : 'globe')}<span class="t">${esc(e.title)}</span><span class="k">${e.kind === 'secret' ? 'секрет' : 'ссылка'}</span></button>`).join('') : `<div class="tray-empty">${entries.length ? 'Ничего не найдено' : 'Записей пока нет'}</div>`;
+  const tray = document.querySelector('#tray');
+  const had_focus = document.activeElement?.id === 'tray-search';
+  tray.innerHTML = `<label class="tray-search">${icon('search')}<input id="tray-search" placeholder="Найти и скопировать" value="${esc(tray_query)}" autocomplete="off" aria-label="Поиск в меню"></label><div class="tray-label">НАЖМИТЕ, ЧТОБЫ СКОПИРОВАТЬ</div>${list}<div class="tray-separator"></div><button class="tray-item" data-action="add">${icon('plus')}Добавить запись…</button><button class="tray-item" data-action="show-window">${icon('window')}Открыть Secret Holder<span class="k">⌘O</span></button><button class="tray-item" data-action="quit">${icon('power')}Завершить<span class="k">⌘Q</span></button>`;
+  if (had_focus) { const input = tray.querySelector('#tray-search'); input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+}
+function render() {
+  const content = document.querySelector('#content');
+  const search_focused = document.activeElement?.id === 'search';
+  const scroll = content.scrollTop;
+  content.innerHTML = page === 'settings' ? render_settings() : render_list();
+  content.scrollTop = scroll;
+  if (search_focused) { const input = content.querySelector('#search'); if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); } }
+  document.querySelector('#breadcrumb').textContent = labels[page];
+  document.querySelectorAll('[data-page]').forEach(b => { b.classList.toggle('active', b.dataset.page === page); b.toggleAttribute('aria-current', b.dataset.page === page); });
+  document.querySelector('#count-all').textContent = entries.length;
+  document.querySelector('#count-secret').textContent = entries.filter(e => e.kind === 'secret').length;
+  document.querySelector('#count-link').textContent = entries.filter(e => e.kind === 'link').length;
+  const ok = scenario !== 'denied';
+  document.querySelector('#sidebar-status').innerHTML = `<span class="dot ${ok ? '' : 'red'}"></span><span class="label">${ok ? 'Связка ключей' : 'Нет доступа'}</span>`;
+  const secrets = entries.filter(e => e.kind === 'secret').length;
+  document.querySelector('#footer-status').innerHTML = `<span class="dot ${ok ? '' : 'red'}"></span>${ok ? `Связка ключей macOS · ${secrets} секрет${secrets === 1 ? '' : secrets >= 2 && secrets <= 4 ? 'а' : 'ов'}` : 'Связка ключей недоступна'}`;
+  document.querySelector('#scenario').value = scenario;
+  render_tray();
+}
+
+function open_modal(body, actions, on_confirm) {
+  modal.innerHTML = `<form method="dialog" id="modal-form"><div class="dialog-body">${body}</div><div class="dialog-actions">${actions}</div></form>`;
+  modal.querySelector('#modal-form').addEventListener('submit', event => {
+    event.preventDefault();
+    if (on_confirm && on_confirm() === false) return;
+    modal.close();
+  });
+  modal.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => modal.close()));
+  if (!modal.open) modal.showModal();
+  modal.querySelector('[autofocus]')?.focus();
+}
+const cancel = '<button type="button" class="button quiet" data-close>Отмена</button>';
+function show_error(text) { const el = modal.querySelector('.field-error'); el.hidden = false; el.textContent = text; return false; }
+
+function entry_dialog(id, preset_kind) {
+  const existing = entries.find(e => e.id === id);
+  const e = existing ? structuredClone(existing) : {kind: preset_kind || (page === 'link' ? 'link' : 'secret'), title:'', value:'', login:'', url:'', tags:[], expires:'', note:''};
+  const body = `<div class="dialog-icon">${icon(e.kind === 'secret' ? 'key' : 'globe')}</div><h2 id="modal-title">${existing ? 'Изменить запись' : 'Новая запись'}</h2>
+    <div class="form">
+      <div class="field">Тип<div class="segmented" role="group" aria-label="Тип записи"><button type="button" data-kind="secret" aria-pressed="${e.kind === 'secret'}" ${existing ? 'disabled' : ''}>${icon('key')}Секрет</button><button type="button" data-kind="link" aria-pressed="${e.kind === 'link'}" ${existing ? 'disabled' : ''}>${icon('globe')}Ссылка</button></div></div>
+      <label class="field" for="f-title">Название<input id="f-title" value="${esc(e.title)}" placeholder="${e.kind === 'secret' ? 'GitHub · personal' : 'GitHub · мои pull requests'}" autofocus></label>
+      <div class="field" data-for="secret" ${e.kind === 'secret' ? '' : 'hidden'}><label for="f-value">Значение</label><div class="input-wrap"><input id="f-value" class="mono" type="password" value="${esc(e.value)}" placeholder="ghp_…" autocomplete="off" spellcheck="false"><button type="button" class="icon-button" id="f-reveal" aria-label="Показать значение">${icon('eye')}</button></div><small>Сохраняется в Связке ключей macOS, а не в файле приложения.</small></div>
+      <div class="field-row" data-for="secret" ${e.kind === 'secret' ? '' : 'hidden'}><label class="field" for="f-login">Логин <input id="f-login" value="${esc(e.login)}" placeholder="необязательно"></label><label class="field" for="f-expires">Действует до<input id="f-expires" type="date" value="${esc(e.expires)}"></label></div>
+      <label class="field" for="f-url" data-for="link" ${e.kind === 'link' ? '' : 'hidden'}>Адрес<input id="f-url" class="mono" value="${esc(e.url)}" placeholder="https://" spellcheck="false"></label>
+      <label class="field" for="f-tags">Теги<input id="f-tags" value="${esc(e.tags.join(', '))}" placeholder="git, work"><small>Через запятую. Уже есть: ${all_tags(entries).map(([t]) => t).join(', ') || 'нет'}.</small></label>
+      <label class="field" for="f-note">Заметка<textarea id="f-note" rows="2" placeholder="Права, где используется, кто выдал">${esc(e.note)}</textarea></label>
+      <p class="field-error" hidden></p>
+    </div>`;
+  const actions = (existing ? `<button type="button" class="button quiet left" id="f-delete">${icon('trash')}Удалить</button>` : '') + cancel + `<button class="button primary" value="save">${existing ? 'Сохранить' : 'Добавить'}</button>`;
+  open_modal(body, actions, () => {
+    const kind = modal.querySelector('[data-kind][aria-pressed="true"]').dataset.kind;
+    const title = modal.querySelector('#f-title').value.trim();
+    const value = modal.querySelector('#f-value').value.trim();
+    const url = modal.querySelector('#f-url').value.trim();
+    if (!title) return show_error('Введите название.');
+    if (kind === 'secret' && !value) return show_error('Вставьте значение секрета.');
+    if (kind === 'link' && !/^https?:\/\/\S+\.\S+/.test(url)) return show_error('Адрес должен начинаться с http:// или https://');
+    const tags = [...new Set(modal.querySelector('#f-tags').value.split(',').map(t => t.trim().toLocaleLowerCase()).filter(Boolean))];
+    const item = {id: existing?.id || 'e' + Date.now(), kind, title, value, url, tags, login: modal.querySelector('#f-login').value.trim(), expires: modal.querySelector('#f-expires').value, note: modal.querySelector('#f-note').value.trim()};
+    if (existing) entries = entries.map(x => x.id === existing.id ? item : x); else entries.push(item);
+    render();
+    toast(existing ? `Сохранено: ${title}` : `Добавлено: ${title}`);
+  });
+  modal.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => {
+    modal.querySelectorAll('[data-kind]').forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+    modal.querySelectorAll('[data-for]').forEach(f => f.hidden = f.dataset.for !== b.dataset.kind);
+    modal.querySelector('.dialog-icon').innerHTML = icon(b.dataset.kind === 'secret' ? 'key' : 'globe');
+  }));
+  modal.querySelector('#f-reveal').addEventListener('click', event => {
+    const input = modal.querySelector('#f-value'), show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    event.currentTarget.innerHTML = icon(show ? 'eye-off' : 'eye');
+  });
+  modal.querySelector('#f-delete')?.addEventListener('click', () => delete_dialog(existing));
+}
+function delete_dialog(e) {
+  open_modal(`<div class="dialog-icon warn">${icon('trash')}</div><h2 id="modal-title">Удалить «${esc(e.title)}»?</h2><p class="dialog-description">${e.kind === 'secret' ? 'Значение будет удалено из Связки ключей macOS. Если копии нет в резервном файле, восстановить его не получится.' : 'Ссылка исчезнет из списка и из меню в строке меню.'}</p>`,
+    cancel.replace('Отмена', 'Оставить').replace('data-close', 'data-close autofocus') + `<button class="button danger" value="delete">Удалить</button>`,
+    () => { entries = entries.filter(x => x.id !== e.id); revealed.delete(e.id); render(); toast(`Удалено: ${e.title}`); });
+}
+function export_dialog() {
+  open_modal(`<div class="dialog-icon">${icon('upload')}</div><h2 id="modal-title">Экспорт записей</h2><p class="dialog-description">В файл попадут <strong>${entries.length} записей</strong> вместе со значениями секретов. Файл шифруется паролем, без него его не открыть.</p>
+    <div class="form"><label class="field" for="x-pass">Пароль для файла<input id="x-pass" type="password" autocomplete="new-password" autofocus></label><label class="field" for="x-pass2">Повторите пароль<input id="x-pass2" type="password" autocomplete="new-password"><small>Минимум 8 символов. Пароль нигде не сохраняется.</small></label><p class="field-error" hidden></p></div>`,
+    cancel + '<button class="button primary" value="export">Выбрать место и сохранить…</button>',
+    () => {
+      const a = modal.querySelector('#x-pass').value, b = modal.querySelector('#x-pass2').value;
+      if (a.length < 8) return show_error('Пароль короче 8 символов.');
+      if (a !== b) return show_error('Пароли не совпадают.');
+      toast(`Экспортировано ${entries.length} записей в secret-holder-2026-12-09.shbackup`);
+    });
+}
+function import_dialog() {
+  open_modal(`<div class="dialog-icon">${icon('download')}</div><h2 id="modal-title">Импорт записей</h2><p class="dialog-description">Записи из резервного файла добавятся к текущим.</p>
+    <div class="form"><div class="field">Файл<div class="file-pick">${icon('lock')}<code>secret-holder-2026-11-30.shbackup</code><button type="button" class="button quiet">Выбрать…</button></div></div>
+    <label class="field" for="i-pass">Пароль от файла<input id="i-pass" type="password" autofocus><small>В макете пароль «wrong» показывает ошибку.</small></label>
+    <div class="field">Если запись уже есть<div class="segmented" role="group" aria-label="Совпадения"><button type="button" data-merge="skip" aria-pressed="true">Оставить текущую</button><button type="button" data-merge="replace" aria-pressed="false">Заменить из файла</button></div></div><p class="field-error" hidden></p></div>`,
+    cancel + '<button class="button primary" value="import">Импортировать</button>',
+    () => {
+      const pass = modal.querySelector('#i-pass').value;
+      if (!pass) return show_error('Введите пароль от файла.');
+      if (pass === 'wrong') return show_error('Пароль не подходит к этому файлу. Проверьте раскладку и попробуйте снова.');
+      if (!entries.length) entries = structuredClone(initial_entries);
+      if (scenario === 'empty') scenario = 'normal';
+      render();
+      toast(entries.length === initial_entries.length ? 'Импортировано 9 записей, 0 пропущено' : 'Импортировано 0 записей, 9 уже были');
+    });
+  modal.querySelectorAll('[data-merge]').forEach(b => b.addEventListener('click', () => modal.querySelectorAll('[data-merge]').forEach(o => o.setAttribute('aria-pressed', String(o === b)))));
+}
+
+function hide_tray() { document.querySelector('#tray').hidden = true; document.querySelector('#tray-trigger').setAttribute('aria-expanded', 'false'); }
+document.addEventListener('click', event => {
+  const target = event.target.closest('button, a');
+  const tray = document.querySelector('#tray');
+  if (!tray.hidden && !event.target.closest('#tray') && !event.target.closest('#tray-trigger')) hide_tray();
+  if (!target || target.closest('dialog')) return;
+  if (target.id === 'tray-trigger') { tray.hidden = !tray.hidden; target.setAttribute('aria-expanded', String(!tray.hidden)); if (!tray.hidden) tray.querySelector('#tray-search')?.focus(); return; }
+  const d = target.dataset;
+  if (d.page) { page = d.page; active_tag = null; render(); return; }
+  if (d.copy) { copy_entry(d.copy); if (target.closest('#tray')) hide_tray(); return; }
+  if (d.reveal) { revealed.has(d.reveal) ? revealed.delete(d.reveal) : revealed.add(d.reveal); render(); return; }
+  if (d.edit) { entry_dialog(d.edit); return; }
+  if (d.tag !== undefined) { active_tag = d.tag || null; render(); return; }
+  if (target.hasAttribute('data-open')) { toast('Открыто в браузере по умолчанию'); return; }
+  const action = d.action;
+  if (action === 'add') { hide_tray(); entry_dialog(null); }
+  else if (action === 'export') export_dialog();
+  else if (action === 'import') import_dialog();
+  else if (action === 'clear-filters') { query = ''; active_tag = null; render(); }
+  else if (action === 'retry') { scenario = 'normal'; render(); toast('Доступ к Связке ключей получен'); }
+  else if (action === 'toggle') target.setAttribute('aria-checked', String(target.getAttribute('aria-checked') !== 'true'));
+  else if (action === 'show-window') { hide_tray(); toast('Окно Secret Holder на переднем плане'); }
+  else if (action === 'quit') { hide_tray(); toast('В приложении здесь выполняется выход'); }
+});
+document.addEventListener('dblclick', event => {
+  const row = event.target.closest('[data-row]');
+  if (row && !event.target.closest('button, a')) copy_entry(row.dataset.row);
+});
+document.addEventListener('input', event => {
+  if (event.target.id === 'search') { query = event.target.value; render(); }
+  if (event.target.id === 'tray-search') { tray_query = event.target.value; render_tray(); }
+});
+document.addEventListener('keydown', event => {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f' && page !== 'settings' && !modal.open) { event.preventDefault(); document.querySelector('#search')?.focus(); }
+  if (event.key === 'Escape') hide_tray();
+});
+document.querySelector('#scenario').addEventListener('change', event => {
+  scenario = event.target.value;
+  entries = scenario === 'empty' ? [] : (entries.length ? entries : structuredClone(initial_entries));
+  render();
+});
+document.querySelector('#reset-demo').addEventListener('click', () => {
+  entries = structuredClone(initial_entries); page = 'all'; active_tag = null; query = ''; tray_query = ''; scenario = 'normal'; revealed = new Set(); render();
+});
+document.documentElement.dataset.palette = 'midnight';
+render();
+</script>
