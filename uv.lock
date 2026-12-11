@@ -315,6 +315,37 @@ wheels = [
 ]
 
 [[package]]
+name = "pyobjc-framework-localauthentication"
+version = "13.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyobjc-core" },
+    { name = "pyobjc-framework-cocoa" },
+    { name = "pyobjc-framework-security" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/79/e5/27d787e78cd8f0c58cd8e0f091cc7fb1e208bbeec54d313579ab38a2f294/pyobjc_framework_localauthentication-13.1.tar.gz", hash = "sha256:e36471b3e4e09480fdefbfa8f225c54f5ac2f97e0fb6c6e66faf2ae30d4aea48", size = 33015, upload-time = "2026-11-24T20:25:53.952Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/31/3c/439c094dc7877f6733609813b3a3c546d6bc0f0c9d2930093a53fa6297f3/pyobjc_framework_localauthentication-13.1-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:6a05e19ad9c522fd751c496adcdf3468e1b69668d8fbcf17db87b3f79cc83b6e", size = 10888, upload-time = "2026-11-24T20:19:35.367Z" },
+    { url = "https://files.pythonhosted.org/packages/bd/52/96763ffddec5a13e8ea8bb5d3168cd7a65a3eccacc7d07f14dca1685670a/pyobjc_framework_localauthentication-13.1-cp313-cp313-macosx_10_13_universal2.whl", hash = "sha256:c13c64afc9e95e290d7aabbcbc00c01561e27babe245c565152d7f4a48d57321", size = 10900, upload-time = "2026-11-24T20:19:36.081Z" },
+    { url = "https://files.pythonhosted.org/packages/ec/8c/58938a24cc238fe85030e29aad30b0847ef0d85a94c82773d2f83cd8611a/pyobjc_framework_localauthentication-13.1-cp313-cp313t-macosx_10_13_universal2.whl", hash = "sha256:e100dad1b192f551ac070cde5dbbf269b0d1a237ad4941299a370db1a6a4502b", size = 11034, upload-time = "2026-11-24T20:19:36.826Z" },
+]
+
+[[package]]
+name = "pyobjc-framework-security"
+version = "13.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pyobjc-core" },
+    { name = "pyobjc-framework-cocoa" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/66/6f/1649b7e0a80badecbe659cdb4bd5dc64716211dd359a296e4e77300a10a6/pyobjc_framework_security-13.1.tar.gz", hash = "sha256:69e1eeadf65888a12e874290a1fc9d856aa61316fb12ac12586ea71e7eaa1137", size = 181961, upload-time = "2026-11-24T20:26:31.057Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/27/23/a54e654f681248a0c9e68486af5bee6189f712d08227f51b16795bc0005c/pyobjc_framework_security-13.1-cp312-cp312-macosx_10_13_universal2.whl", hash = "sha256:9040f43f0ebda725f120b9d9aa435d875a42069e619a831304807530827af1d9", size = 44400, upload-time = "2026-11-24T20:22:45.566Z" },
+    { url = "https://files.pythonhosted.org/packages/f9/d3/6f384002c8965a14c522433d4770898d87c3bc5c252bab37d18925dadebd/pyobjc_framework_security-13.1-cp313-cp313-macosx_10_13_universal2.whl", hash = "sha256:81a7c6337d1ba34b016b5fef86ee3677fdef6abcb5b46817e29526d0fde083ca", size = 44441, upload-time = "2026-11-24T20:22:46.34Z" },
+    { url = "https://files.pythonhosted.org/packages/cb/21/90e67b0ab2b77385501a6573a64b1d85651cf566f17dc5fbd3c4e4ce6b3c/pyobjc_framework_security-13.1-cp313-cp313t-macosx_10_13_universal2.whl", hash = "sha256:8da524adbd07881b66e4b6b3de75c8c7051a4c6480081a96cd0e533f9fd1f60d", size = 45356, upload-time = "2026-11-24T20:22:47.159Z" },
+]
+
+[[package]]
 name = "pyside6-essentials"
 version = "6.12.1"
 source = { registry = "https://pypi.org/simple" }
@@ -362,6 +393,7 @@ dependencies = [
     { name = "cryptography" },
     { name = "keyring" },
     { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin'" },
+    { name = "pyobjc-framework-localauthentication", marker = "sys_platform == 'darwin'" },
     { name = "pyside6-essentials" },
 ]
 
@@ -376,6 +408,7 @@ requires-dist = [
     { name = "cryptography", specifier = ">=43" },
     { name = "keyring", specifier = ">=25" },
     { name = "pyobjc-framework-cocoa", marker = "sys_platform == 'darwin'", specifier = ">=10" },
+    { name = "pyobjc-framework-localauthentication", marker = "sys_platform == 'darwin'", specifier = ">=10" },
     { name = "pyside6-essentials", specifier = ">=6.9" },
 ]
 

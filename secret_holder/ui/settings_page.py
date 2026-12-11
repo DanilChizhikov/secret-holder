@@ -9,19 +9,21 @@ from PySide6.QtWidgets import (
 )
 
 from secret_holder.storage.app_paths import AppPaths
-from secret_holder.storage.app_settings import AppSettings
+from secret_holder.storage.app_settings import AUTO_LOCK_MINUTE_OPTIONS, AppSettings
 from secret_holder.ui.ui_context import UiContext
 from secret_holder.ui.widgets.factory import WidgetFactory
-from secret_holder.ui.widgets.switch import Switch
+from secret_holder.ui.widgets.segmented_control import SegmentedControl, SegmentOption
 
 SETTING_ICON_SIZE = 32
 SETTING_GLYPH_SIZE = 16
+AUTO_LOCK_LABELS = {1: "1 мин", 5: "5 мин", 15: "15 мин", 60: "1 ч"}
 
 
 class SettingsPage(QWidget):
     export_requested = Signal()
     import_requested = Signal()
-    menu_bar_icon_toggled = Signal(bool)
+    auto_lock_changed = Signal(int)
+    change_pin_requested = Signal()
 
     def __init__(self, context: UiContext, paths: AppPaths, settings: AppSettings, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -42,11 +44,13 @@ class SettingsPage(QWidget):
         subtitle_label = self._factory.label("Где хранятся записи, резервные копии и поведение приложения.", "pageSubtitle", word_wrap=True)
         storage_panel = self._build_storage_panel()
         backup_panel = self._build_backup_panel()
-        app_panel = self._build_app_panel(settings)
+        security_panel = self._build_security_panel(settings)
+        app_panel = self._build_app_panel()
         layout.addWidget(title_label)
         layout.addSpacing(5)
         layout.addWidget(subtitle_label)
-        for section_title, panel in (("ХРАНИЛИЩЕ", storage_panel), ("РЕЗЕРВНАЯ КОПИЯ", backup_panel), ("ПРИЛОЖЕНИЕ", app_panel)):
+        sections = (("ХРАНИЛИЩЕ", storage_panel), ("РЕЗЕРВНАЯ КОПИЯ", backup_panel), ("БЕЗОПАСНОСТЬ", security_panel), ("ПРИЛОЖЕНИЕ", app_panel))
+        for section_title, panel in sections:
             section_label = self._factory.label(section_title, "sectionLabel")
             layout.addSpacing(18)
             layout.addWidget(section_label)
@@ -80,15 +84,29 @@ class SettingsPage(QWidget):
         import_row.layout().addWidget(import_button)
         return self._panel(export_row, import_row)
 
-    def _build_app_panel(self, settings: AppSettings) -> QFrame:
-        menu_bar_row = self._setting_row("menubar", "Значок в строке меню", "Быстрое копирование записей без открытия окна.", is_first=True)
-        menu_bar_switch = Switch(self._context.colors)
-        menu_bar_switch.setChecked(settings.show_menu_bar_icon)
-        menu_bar_switch.toggled.connect(self.menu_bar_icon_toggled.emit)
-        menu_bar_row.layout().addWidget(menu_bar_switch)
-        window_text = "Окно прячется, приложение остаётся в строке меню и в Dock. Полный выход — ⌘Q."
-        window_row = self._setting_row("window", "Закрытие окна", window_text, is_first=False)
-        return self._panel(menu_bar_row, window_row)
+    def _build_security_panel(self, settings: AppSettings) -> QFrame:
+        auto_lock_text = "Через сколько минут без действий приложение попросит Touch ID или PIN-код."
+        auto_lock_row = self._setting_row("lock", "Автоблокировка", auto_lock_text, is_first=True)
+        auto_lock_options = [SegmentOption(str(minutes), AUTO_LOCK_LABELS[minutes]) for minutes in AUTO_LOCK_MINUTE_OPTIONS]
+        selected_minutes = str(settings.auto_lock_minutes)
+        auto_lock_control = SegmentedControl(self._context, auto_lock_options, selected_minutes)
+        auto_lock_control.value_changed.connect(self._emit_auto_lock_minutes)
+        auto_lock_row.layout().addWidget(auto_lock_control)
+        pin_text = "Нужен при запуске и после простоя, если Touch ID недоступен."
+        pin_row = self._setting_row("key", "PIN-код", pin_text, is_first=False)
+        change_pin_button = self._factory.button("Сменить…", "quiet")
+        change_pin_button.clicked.connect(self.change_pin_requested.emit)
+        pin_row.layout().addWidget(change_pin_button)
+        return self._panel(auto_lock_row, pin_row)
+
+    def _build_app_panel(self) -> QFrame:
+        window_text = "Окно прячется вместе со значком в Dock, приложение остаётся в строке меню: оттуда записи копируются без открытия окна. Полный выход — ⌘Q или меню значка."
+        window_row = self._setting_row("menubar", "Закрытие окна", window_text, is_first=True)
+        return self._panel(window_row)
+
+    def _emit_auto_lock_minutes(self, value: str) -> None:
+        minutes = int(value)
+        self.auto_lock_changed.emit(minutes)
 
     def _panel(self, *rows: QFrame) -> QFrame:
         panel = QFrame()

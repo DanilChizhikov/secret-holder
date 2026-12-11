@@ -11,10 +11,14 @@ class StorageBackend(StrEnum):
     REMOTE = "remote"
 
 
+AUTO_LOCK_MINUTE_OPTIONS = (1, 5, 15, 60)
+DEFAULT_AUTO_LOCK_MINUTES = 5
+
+
 @dataclass(frozen=True)
 class AppSettings:
     storage_backend: StorageBackend = StorageBackend.LOCAL
-    show_menu_bar_icon: bool = True
+    auto_lock_minutes: int = DEFAULT_AUTO_LOCK_MINUTES
 
 
 class SettingsStore:
@@ -30,10 +34,12 @@ class SettingsStore:
             raw_text = self._file_path.read_text(encoding="utf-8")
             document = json.loads(raw_text)
             storage_backend = StorageBackend(document.get("storage_backend", defaults.storage_backend))
-            show_menu_bar_icon = bool(document.get("show_menu_bar_icon", defaults.show_menu_bar_icon))
+            auto_lock_minutes = document.get("auto_lock_minutes", defaults.auto_lock_minutes)
         except (OSError, ValueError, AttributeError):
             return defaults
-        return replace(defaults, storage_backend=storage_backend, show_menu_bar_icon=show_menu_bar_icon)
+        if auto_lock_minutes not in AUTO_LOCK_MINUTE_OPTIONS or isinstance(auto_lock_minutes, bool):
+            auto_lock_minutes = defaults.auto_lock_minutes
+        return replace(defaults, storage_backend=storage_backend, auto_lock_minutes=auto_lock_minutes)
 
     def save(self, settings: AppSettings) -> None:
         document = asdict(settings)
