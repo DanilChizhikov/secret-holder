@@ -8,6 +8,7 @@ dependencies = [
     "keyring>=25",
     "cryptography>=43",
     "pyobjc-framework-Cocoa>=10; sys_platform == 'darwin'",
+    "pyobjc-framework-LocalAuthentication>=10; sys_platform == 'darwin'",
 ]
 
 [dependency-groups]

@@ -21,6 +21,10 @@ class AppPaths:
     def settings_file(self) -> Path:
         return self.data_directory / "settings.json"
 
+    @property
+    def lock_keychain_service(self) -> str:
+        return f"{self.keychain_service}-lock"
+
     @classmethod
     def from_environment(cls) -> "AppPaths":
         custom_directory = os.environ.get(DATA_DIRECTORY_VARIABLE)

@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from dataclasses import dataclass
 
 from PySide6.QtCore import QObject, QTimer
 from PySide6.QtGui import QAction
@@ -17,23 +18,23 @@ COPIED_FLASH_MS = 1200
 KIND_TITLES = {EntryKind.SECRET: "Секреты", EntryKind.LINK: "Ссылки"}
 
 
+@dataclass(frozen=True)
+class TrayCallbacks:
+    show_window: Callable[[], None]
+    add_entry: Callable[[], None]
+    lock: Callable[[], None]
+    quit: Callable[[], None]
+    run_unlocked_in_background: Callable[[Callable[[], None]], None]
+    record_activity: Callable[[], None]
+
+
 class TrayController(QObject):
-    def __init__(
-        self,
-        vault: Vault,
-        copier: EntryCopier,
-        icons: IconProvider,
-        on_show_window: Callable[[], None],
-        on_add_entry: Callable[[], None],
-        on_quit: Callable[[], None],
-    ) -> None:
+    def __init__(self, vault: Vault, copier: EntryCopier, icons: IconProvider, callbacks: TrayCallbacks) -> None:
         super().__init__()
         self._vault = vault
         self._copier = copier
         self._icons = icons
-        self._on_show_window = on_show_window
-        self._on_add_entry = on_add_entry
-        self._on_quit = on_quit
+        self._callbacks = callbacks
         self._idle_icon = icons.template_icon("key", TRAY_ICON_SIZE)
         self._copied_icon = icons.template_icon("check", TRAY_ICON_SIZE)
         self._menu = QMenu()
@@ -62,12 +63,15 @@ class TrayController(QObject):
         add_icon = self._icons.template_icon("plus", MENU_ICON_SIZE)
         window_icon = self._icons.template_icon("window", MENU_ICON_SIZE)
         add_action = self._menu.addAction(add_icon, "Добавить запись…")
-        add_action.triggered.connect(self._on_add_entry)
+        add_action.triggered.connect(self._callbacks.add_entry)
         open_action = self._menu.addAction(window_icon, "Открыть Secret Holder")
-        open_action.triggered.connect(self._on_show_window)
+        open_action.triggered.connect(self._callbacks.show_window)
+        lock_icon = self._icons.template_icon("lock", MENU_ICON_SIZE)
+        lock_action = self._menu.addAction(lock_icon, "Заблокировать")
+        lock_action.triggered.connect(self._callbacks.lock)
         self._menu.addSeparator()
         quit_action = self._menu.addAction("Завершить Secret Holder")
-        quit_action.triggered.connect(self._on_quit)
+        quit_action.triggered.connect(self._callbacks.quit)
 
     def _add_inline_entries(self, entries: list[Entry]) -> None:
         for kind in (EntryKind.SECRET, EntryKind.LINK):
@@ -94,10 +98,14 @@ class TrayController(QObject):
         icon = self._icons.template_icon(icon_name, MENU_ICON_SIZE)
         action = menu.addAction(icon, entry.title)
         entry_id = entry.id
-        action.triggered.connect(lambda: self._copy(entry_id))
+        action.triggered.connect(lambda: self._request_copy(entry_id))
         return action
 
+    def _request_copy(self, entry_id: str) -> None:
+        self._callbacks.run_unlocked_in_background(lambda: self._copy(entry_id))
+
     def _copy(self, entry_id: str) -> None:
+        self._callbacks.record_activity()
         try:
             self._copier.copy(entry_id)
         except VaultError as error:
