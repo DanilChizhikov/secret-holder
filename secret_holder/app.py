@@ -39,6 +39,7 @@ from secret_holder.ui.backup_actions import BackupActions
 from secret_holder.ui.dock_visibility import DockVisibility
 from secret_holder.ui.entries_page import EntriesPage
 from secret_holder.ui.entry_actions import EntryActions
+from secret_holder.ui.graph_page import GraphPage
 from secret_holder.ui.icon_provider import IconProvider
 from secret_holder.ui.lock_screen import LockScreen
 from secret_holder.ui.main_window import MainWindow
@@ -55,9 +56,10 @@ from secret_holder.ui.vault_events import VaultEvents
 
 APP_NAME = "Secret Holder"
 APP_ICON_SIZE = 512
+GRAPH_PAGE = "graph"
 ENTRY_PAGES = {"all": None, "secret": EntryKind.SECRET, "link": EntryKind.LINK}
-PAGE_TITLES = {"all": "Все записи", "secret": "Секреты", "link": "Ссылки", "settings": "Настройки"}
-NAVIGATION = [("all", "layers", "Все записи"), ("secret", "key", "Секреты"), ("link", "globe", "Ссылки")]
+PAGE_TITLES = {"all": "Все записи", "secret": "Секреты", "link": "Ссылки", "graph": "Граф", "settings": "Настройки"}
+NAVIGATION = [("all", "layers", "Все записи"), ("secret", "key", "Секреты"), ("link", "globe", "Ссылки"), ("graph", "graph", "Граф зависимостей")]
 BOTTOM_NAVIGATION = [("settings", "sliders", "Настройки")]
 SECONDS_PER_MINUTE = 60
 
@@ -127,9 +129,10 @@ def run() -> int:
     activity_monitor = ActivityMonitor(idle_tracker, app_lock)
 
     entries_page = EntriesPage(vault, entry_actions, context, date.today)
+    graph_page = GraphPage(vault, entry_actions, context, date.today)
     settings_page = SettingsPage(context, paths, settings)
     sidebar = Sidebar(context, NAVIGATION, BOTTOM_NAVIGATION)
-    pages = {"all": entries_page, "secret": entries_page, "link": entries_page, "settings": settings_page}
+    pages = {"all": entries_page, "secret": entries_page, "link": entries_page, GRAPH_PAGE: graph_page, "settings": settings_page}
     lock_screen = LockScreen(context)
     dock_visibility = DockVisibility()
     window = MainWindow(context, sidebar, pages, PAGE_TITLES, lock_screen, dock_visibility)
@@ -142,10 +145,17 @@ def run() -> int:
     def show_page(key: str) -> None:
         if key in ENTRY_PAGES:
             entries_page.show_kind(ENTRY_PAGES[key])
+        if key == GRAPH_PAGE:
+            graph_page.refresh()
         window.show_page(key)
+
+    def show_secret_on_graph(entry_id: str) -> None:
+        graph_page.focus_secret(entry_id)
+        window.show_page(GRAPH_PAGE)
 
     def refresh_views() -> None:
         entries_page.refresh()
+        graph_page.refresh()
         tray.rebuild_menu()
         status_text = footer_status(vault)
         window.set_footer_status(status_text, True)
@@ -157,6 +167,10 @@ def run() -> int:
         entry_actions.add_entry(default_kind)
 
     def find_entry() -> None:
+        if window.current_page_key() == GRAPH_PAGE:
+            window.bring_to_front()
+            graph_page.focus_search()
+            return
         if window.current_page_key() not in ENTRY_PAGES:
             show_page("all")
         window.bring_to_front()
@@ -218,6 +232,7 @@ def run() -> int:
     sidebar.page_selected.connect(show_page)
     events.changed.connect(refresh_views)
     entries_page.import_requested.connect(backup_actions.import_entries)
+    entries_page.graph_requested.connect(show_secret_on_graph)
     settings_page.export_requested.connect(backup_actions.export_entries)
     settings_page.import_requested.connect(backup_actions.import_entries)
     settings_page.auto_lock_changed.connect(change_auto_lock)

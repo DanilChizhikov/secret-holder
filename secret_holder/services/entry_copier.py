@@ -16,3 +16,6 @@ class EntryCopier:
         text = self._vault.read_secret(entry_id) if entry.is_secret else entry.url
         self._clipboard_writer.write(text, entry.is_secret)
         return entry
+
+    def copy_usage_name(self, name: str) -> None:
+        self._clipboard_writer.write(name, False)

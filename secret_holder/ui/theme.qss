@@ -42,6 +42,9 @@ QLineEdit:disabled, QDateEdit:disabled { color: $dim; }
 QLineEdit#searchField { padding: 6px 10px; }
 QLineEdit[monospace="true"] { font-family: "Menlo"; }
 QDateEdit::drop-down { border: none; width: 22px; }
+QComboBox { background: $field; border: 1px solid $line_strong; border-radius: 6px; padding: 6px 8px; color: $text; font-size: 12px; }
+QComboBox:focus { border: 1px solid $accent; }
+QComboBox QAbstractItemView { background: $dialog; border: 1px solid $line_strong; color: $text; selection-background-color: $accent; selection-color: $accent_ink; }
 
 QPushButton#chip { border-radius: 11px; padding: 3px 10px; background: transparent; color: $muted; border: 1px solid $line_strong; font-size: 11px; min-height: 14px; }
 QPushButton#chip:hover { color: $text_secondary; background: transparent; }
@@ -58,6 +61,29 @@ QLabel#rowTitle { font-size: 12px; font-weight: 600; }
 QLabel#rowValue { font-family: "Menlo"; font-size: 11px; color: $text_secondary; }
 QLabel#rowValue[revealed="true"] { color: $accent_text; }
 QLabel#rowMeta { color: $faint; font-size: 10px; }
+QToolButton#usageCount { border: none; background: transparent; color: $faint; font-size: 10px; padding: 0px 2px; }
+QToolButton#usageCount:hover { color: $accent_text; }
+QLabel#graphBadge { border-radius: 6px; }
+QLabel#graphBadge[kind="secret"] { background: $accent_soft; border: 1px solid $accent_line; }
+QLabel#graphBadge[kind="neutral"] { background: $neutral_soft; border: 1px solid $neutral_line; }
+QFrame#detailHead { border: none; border-bottom: 1px solid $line; border-radius: 0; background: transparent; }
+QFrame#detailRow { border: none; border-bottom: 1px solid $line; border-radius: 0; background: transparent; }
+QFrame#detailNote { border: none; border-bottom: 1px solid $line; border-radius: 0; }
+QFrame#detailNote[tone="amber"] { background: $amber_soft; }
+QFrame#detailNote[tone="red"] { background: $red_soft; }
+QLabel#detailNoteText { font-size: 10px; }
+QLabel#detailNoteText[tone="amber"] { color: $amber; }
+QLabel#detailNoteText[tone="red"] { color: $red; }
+QLabel#detailText { color: $text_secondary; font-size: 11px; }
+QLabel#usageName { font-family: "Menlo"; font-size: 10px; color: $accent_text; background: $accent_soft; border-radius: 4px; padding: 2px 6px; }
+QLabel#expiryDot { border-radius: 3px; }
+QLabel#expiryDot[tone="amber"] { background: $amber; }
+QLabel#expiryDot[tone="red"] { background: $red; }
+QFrame#legendLine { border: none; border-radius: 1px; }
+QFrame#legendLine[tone="ok"] { background: $accent_text; }
+QFrame#legendLine[tone="amber"] { background: $amber; }
+QFrame#legendLine[tone="red"] { background: $red; }
+QLabel#legendText { color: $faint; font-size: 10px; }
 QLabel#tag { border: 1px solid $line_strong; border-radius: 4px; color: $muted; font-size: 9px; padding: 0px 5px; }
 QLabel#badge { border-radius: 4px; padding: 1px 6px; font-size: 9px; font-weight: 500; }
 QLabel#badge[tone="amber"] { color: $amber; background: $amber_soft; }

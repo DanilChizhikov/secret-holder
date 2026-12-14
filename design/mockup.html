@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Secret Holder</title>
-<meta name="claude:search" content="Interactive mockup of a dark macOS desktop app for storing access tokens and bookmarks. Each row has a one-click copy button, secrets are masked, entries are filtered by search and tags, and a menu bar dropdown copies entries without opening the window. Includes add, edit, export and import dialogs and a settings screen with Keychain storage. Similar to a password manager or token vault.">
+<meta name="claude:search" content="Interactive mockup of a dark macOS desktop app for storing access tokens and bookmarks. Each row has a one-click copy button, secrets are masked, entries are filtered by search and tags, and a menu bar dropdown copies entries without opening the window. Secrets can be attached to GitHub repositories, sites and apps with the name they have there, and a dependency graph screen shows every secret, where it is used and under which name. Includes add, edit, export and import dialogs and a settings screen with Keychain storage. Similar to a password manager or token vault.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
   /* Layout: a narrow macOS window on a dimmed desktop, icon-only sidebar + scrolling entry list, menu bar dropdown above */
@@ -63,6 +63,7 @@
     --switch-off: #d0d0d5; --backdrop: #00000040; --shadow: #00000030;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { background: var(--desk-3); color: var(--text); }
   body { margin: 0; font-family: var(--font-ui); font-size: 13px; -webkit-font-smoothing: antialiased; }
   button, input, select, textarea { font: inherit; color: inherit; }
@@ -193,6 +194,7 @@
   :root[data-palette="mono"] .switch[aria-checked=true] span { background: #111111; }
 
   dialog { padding: 0; width: min(420px, calc(100vw - 32px)); color: var(--text); background: var(--dialog); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 25px 80px var(--shadow); }
+  dialog.wide { width: min(480px, calc(100vw - 32px)); }
   dialog::backdrop { background: var(--backdrop); }
   .dialog-body { padding: 22px 22px 18px; }
   .dialog-icon { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; margin-bottom: 14px; background: var(--accent-soft); color: var(--accent-text); border: 1px solid var(--accent-line); }
@@ -237,6 +239,64 @@
   .toast.visible { opacity: 1; transform: translate(-50%, 0); }
   .toast svg { width: 15px; height: 15px; color: var(--ok); }
 
+  .usage-count { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; background: transparent; color: var(--faint); font-size: 10px; white-space: nowrap; flex-shrink: 0; }
+  .usage-count svg { width: 12px; height: 12px; }
+
+  .graph { position: relative; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background-color: var(--field); background-image: radial-gradient(var(--line-strong) 1px, transparent 1px); background-size: 14px 14px; }
+  .graph-cols { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); column-gap: 52px; align-items: start; }
+  .g-node { margin-top: var(--shift, 0px); }
+  svg.graph-edges { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; overflow: visible; }
+  .graph-edges path { fill: none; stroke: var(--accent-text); stroke-opacity: .45; stroke-width: 1.4; transition: stroke-opacity 160ms ease; }
+  .graph-edges circle { fill: var(--raised); stroke: var(--accent-text); stroke-width: 1.4; }
+  .graph-edges .amber { stroke: var(--amber); } .graph-edges .red { stroke: var(--red); }
+  .graph-edges path.lit { stroke-opacity: 1; stroke-width: 2; }
+  .graph-edges .dim { stroke-opacity: .1; opacity: .35; }
+  .graph-col { display: grid; gap: 7px; min-width: 0; }
+  .graph-col-label { display: flex; align-items: center; gap: 6px; margin: 2px 0 1px; font-size: 9px; font-weight: 600; letter-spacing: .8px; color: var(--faint); }
+  .graph-col-label svg { width: 12px; height: 12px; }
+  .graph-col-label .count { color: var(--dim); font-weight: 400; }
+  .graph-col-label:not(:first-child) { margin-top: 8px; }
+  .g-icon { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; flex-shrink: 0; background: var(--accent-soft); color: var(--accent-text); border: 1px solid var(--accent-line); }
+  .g-icon.neutral { background: var(--neutral-soft); color: var(--neutral-icon); border-color: var(--neutral-line); }
+  .g-icon svg { width: 12px; height: 12px; }
+  .g-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-node, .g-target-head { width: 100%; display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 0; background: transparent; color: var(--text-2); font-size: 11px; font-weight: 550; text-align: left; min-width: 0; }
+  .g-node { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--raised); transition: opacity 160ms ease, border-color 160ms ease; }
+  .g-node .dot { margin-left: auto; }
+  .g-target { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--raised); overflow: hidden; transition: opacity 160ms ease, border-color 160ms ease; }
+  .g-alias { width: 100%; display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 10px; border: 0; border-top: 1px solid var(--line); background: transparent; color: var(--text-2); font-family: var(--font-mono); font-size: 10px; text-align: left; min-width: 0; transition: opacity 160ms ease; }
+  .g-alias span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .g-alias.lit { color: var(--accent-text); background: var(--accent-soft); }
+  .g-node.selected, .g-target.selected { border-color: var(--accent); }
+  .g-node.lit, .g-target.lit { border-color: var(--accent-line); }
+  .graph .dim { opacity: .32; }
+  .graph-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 10px; color: var(--faint); }
+  .graph-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .graph-legend i { width: 16px; height: 2px; border-radius: 1px; background: var(--accent-text); opacity: .7; }
+  .graph-legend i.amber { background: var(--amber); } .graph-legend i.red { background: var(--red); }
+
+  .detail-head { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 11px; padding: 10px 10px 10px 12px; border-bottom: 1px solid var(--line); }
+  .detail-note { display: flex; align-items: flex-start; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--line); font-size: 10.5px; line-height: 1.6; color: var(--amber); background: var(--amber-soft); }
+  .detail-note.red { color: var(--red); background: var(--red-soft); }
+  .detail-note svg { width: 13px; height: 13px; margin-top: 2px; }
+  .detail-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; align-items: center; gap: 9px; padding: 6px 8px 6px 12px; font-size: 11px; color: var(--text-2); }
+  .detail-row + .detail-row { border-top: 1px solid var(--line); }
+  .detail-row .g-title { display: flex; align-items: center; gap: 6px; }
+  .detail-row .g-title span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .detail-row code { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 6px; border-radius: 4px; font-family: var(--font-mono); font-size: 10.5px; color: var(--accent-text); background: var(--accent-soft); }
+  .detail-row .actions { display: flex; gap: 2px; }
+  .detail-row .icon-button { width: 26px; height: 26px; }
+  .detail-row .icon-button svg { width: 14px; height: 14px; }
+  .chip svg { width: 12px; height: 12px; }
+
+  .usage-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .usage-head .button { min-height: 24px; padding: 3px 8px; }
+  .usage-list { display: grid; gap: 6px; }
+  .usage-list:empty { display: none; }
+  .usage-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1fr) 30px; gap: 6px; align-items: center; }
+  .usage-row select, .usage-row input { width: 100%; min-width: 0; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--field); color: var(--text); padding: 7px 8px; font-size: 11.5px; }
+  .usage-row .mono { font-family: var(--font-mono); }
+
   .prototype-controls { width: min(560px, 100%); margin: 18px auto 0; display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; font-size: 10px; color: var(--faint); }
   .prototype-controls strong { width: 100%; font-weight: 450; color: var(--muted); }
   .prototype-controls label { display: flex; align-items: center; gap: 8px; }
@@ -251,6 +311,10 @@
     .row:hover { background: var(--hover); }
     .tray-item:hover { background: var(--accent); color: var(--accent-ink); }
     .tray-item:hover svg, .tray-item:hover span.k { color: var(--accent-ink); }
+    .usage-count:hover { color: var(--accent-text); }
+    .g-node:hover, .g-target:has(.g-target-head:hover) { border-color: var(--accent-line); }
+    .g-alias:hover { background: var(--hover); }
+    .graph .dim:hover { opacity: .7; }
   }
   @supports (transition-behavior: allow-discrete) {
     dialog { opacity: 0; transform: scale(.96); transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out), display 220ms allow-discrete, overlay 220ms allow-discrete; }
@@ -278,6 +342,13 @@
     .footer > :last-child { display: none; }
     .field-row { grid-template-columns: 1fr; }
     #tray { width: min(290px, calc(100vw - 24px)); }
+    .graph { padding: 10px 8px; }
+    .graph-cols { column-gap: 30px; }
+    .g-node, .g-target-head { gap: 6px; padding: 6px; }
+    .g-node .g-icon, .g-target-head .g-icon { display: none; }
+    .detail-row code { max-width: 110px; }
+    .usage-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 30px; }
+    .usage-row select { grid-column: 1 / 3; }
   }
 </style>
 
@@ -305,6 +376,9 @@
   <symbol id="i-menubar" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/></symbol>
   <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9m-6-6a9 9 0 1 0 12 0"/></symbol>
   <symbol id="i-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/></symbol>
+  <symbol id="i-graph" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="2.5"/><circle cx="18.5" cy="5.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/><path d="M8 12c4 0 4.5-6.5 8-6.5M8 12c4 0 4.5 6.5 8 6.5"/></symbol>
+  <symbol id="i-repo" viewBox="0 0 24 24"><path d="M5 18.5V5a2 2 0 0 1 2-2h12v14H7a2 2 0 0 0-2 2v0a2 2 0 0 0 2 2h12v-4"/><path d="M9 7h6"/></symbol>
+  <symbol id="i-app" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
 </svg>
 
 <div class="desktop">
@@ -323,6 +397,7 @@
         <button class="nav-item" data-page="all" title="Все записи"><svg><use href="#i-layers"/></svg><span class="nav-text">Все записи</span><span class="nav-count" id="count-all"></span></button>
         <button class="nav-item" data-page="secret" title="Секреты"><svg><use href="#i-key"/></svg><span class="nav-text">Секреты</span><span class="nav-count" id="count-secret"></span></button>
         <button class="nav-item" data-page="link" title="Ссылки"><svg><use href="#i-globe"/></svg><span class="nav-text">Ссылки</span><span class="nav-count" id="count-link"></span></button>
+        <button class="nav-item" data-page="graph" title="Граф зависимостей"><svg><use href="#i-graph"/></svg><span class="nav-text">Граф</span></button>
         <div class="nav-gap"></div>
         <button class="nav-item" data-page="settings" title="Настройки"><svg><use href="#i-sliders"/></svg><span class="nav-text">Настройки</span></button>
       </nav>
@@ -351,11 +426,17 @@ const DEMO_TODAY = new Date('2026-12-09T12:00:00');
 const icon = name => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const initial_entries = [
-  {id:'gh', kind:'secret', title:'GitHub · personal', value:'ghp_EXAMPLE00000000000000000000000003f2a', login:'dev-account', tags:['git','work'], expires:'2026-12-15', note:'Права: repo, read:org'},
-  {id:'gl', kind:'secret', title:'GitLab · CI deploy', value:'glpat-EXAMPLE000000000a91c', login:'ci-bot', tags:['git','ci'], expires:'2026-12-07', note:''},
-  {id:'npm', kind:'secret', title:'npm · publish', value:'npm_EXAMPLE0000000000000000000000007be0', login:'', tags:['registry'], expires:'', note:''},
-  {id:'aws', kind:'secret', title:'AWS · staging access key', value:'AKIAEXAMPLE00000QX4D', login:'deploy-staging', tags:['cloud','work'], expires:'2027-03-01', note:''},
-  {id:'sentry', kind:'secret', title:'Sentry · auth token', value:'sntrys_EXAMPLE0000000000000000e44b', login:'', tags:['work'], expires:'', note:''},
+  {id:'gh', kind:'secret', title:'GitHub · personal', value:'ghp_EXAMPLE00000000000000000000000003f2a', login:'dev-account', tags:['git','work'], expires:'2026-12-15', note:'Права: repo, read:org',
+    usages:[{kind:'repo', target:'acme/infra', name:'GH_PAT'}, {kind:'repo', target:'acme/release-bot', name:'RELEASE_TOKEN'}]},
+  {id:'gl', kind:'secret', title:'GitLab · CI deploy', value:'glpat-EXAMPLE000000000a91c', login:'ci-bot', tags:['git','ci'], expires:'2026-12-07', note:'',
+    usages:[{kind:'repo', target:'acme/infra', name:'GITLAB_TOKEN'}, {kind:'site', target:'gitlab.com/acme/mirror', name:'CI_DEPLOY_TOKEN'}]},
+  {id:'npm', kind:'secret', title:'npm · publish', value:'npm_EXAMPLE0000000000000000000000007be0', login:'', tags:['registry'], expires:'', note:'',
+    usages:[{kind:'repo', target:'acme/ui-kit', name:'NPM_TOKEN'}, {kind:'repo', target:'acme/web-app', name:'NPM_TOKEN'}]},
+  {id:'aws', kind:'secret', title:'AWS · staging access key', value:'AKIAEXAMPLE00000QX4D', login:'deploy-staging', tags:['cloud','work'], expires:'2027-03-01', note:'',
+    usages:[{kind:'repo', target:'acme/infra', name:'AWS_ACCESS_KEY_ID'}, {kind:'app', target:'Terraform Cloud', name:'aws-staging'}]},
+  {id:'sentry', kind:'secret', title:'Sentry · auth token', value:'sntrys_EXAMPLE0000000000000000e44b', login:'', tags:['work'], expires:'', note:'',
+    usages:[{kind:'repo', target:'acme/web-app', name:'SENTRY_AUTH_TOKEN'}, {kind:'site', target:'vercel.com/acme/web-app', name:'SENTRY_AUTH_TOKEN'}, {kind:'app', target:'sentry-cli', name:'auth.token'}]},
+  {id:'tg', kind:'secret', title:'Telegram · deploy bot', value:'7000000000:EXAMPLE00000000000000000000000c1d', login:'', tags:['ci'], expires:'', note:'', usages:[]},
   {id:'pulls', kind:'link', title:'GitHub · мои pull requests', url:'https://github.com/pulls', tags:['git','work'], note:''},
   {id:'pipes', kind:'link', title:'GitLab · пайплайны', url:'https://gitlab.com/dashboard/merge_requests', tags:['git','ci'], note:''},
   {id:'graf', kind:'link', title:'Grafana · staging', url:'https://grafana.com/docs/grafana/latest/', tags:['work'], note:''},
@@ -370,8 +451,34 @@ let scenario = 'normal';
 let revealed = new Set();
 let copied_id = null;
 let copied_timer, toast_timer;
+let graph_query = '';
+let graph_kind = null;
+let graph_focus = null;
+let graph_drawn = [];
 const modal = document.querySelector('#modal');
-const labels = {all:'Все записи', secret:'Секреты', link:'Ссылки', settings:'Настройки'};
+const labels = {all:'Все записи', secret:'Секреты', link:'Ссылки', graph:'Граф', settings:'Настройки'};
+const usage_kinds = {
+  repo: {group:'GITHUB', chip:'GitHub', name:'Репозиторий', option:'GitHub', icon:'repo', placeholder:'owner/repo'},
+  site: {group:'САЙТЫ', chip:'Сайты', name:'Сайт', option:'Сайт', icon:'globe', placeholder:'example.com/path'},
+  app: {group:'ПРИЛОЖЕНИЯ', chip:'Приложения', name:'Приложение', option:'Приложение', icon:'app', placeholder:'Название'}
+};
+
+function plural(n, one, few, many) {
+  const m10 = n % 10, m100 = n % 100;
+  return `${n} ${m10 === 1 && m100 !== 11 ? one : m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20) ? few : many}`;
+}
+const places = n => plural(n, 'место', 'места', 'мест');
+function target_key(kind, target) { return kind + ':' + target.trim().toLocaleLowerCase().replace(/^https?:\/\//, '').replace(/^github\.com\//, '').replace(/\/$/, ''); }
+function target_url(kind, target) {
+  if (kind === 'repo') return 'https://github.com/' + target.replace(/^https?:\/\/github\.com\//, '');
+  if (kind === 'site') return /^https?:\/\//.test(target) ? target : 'https://' + target;
+  return '';
+}
+function expiry_level(entry) {
+  if (entry.kind !== 'secret' || !entry.expires) return '';
+  const days = days_until(entry.expires);
+  return days < 0 ? 'red' : days <= 14 ? 'amber' : '';
+}
 
 function days_until(date) { return Math.round((new Date(date + 'T12:00:00') - DEMO_TODAY) / 86400000); }
 function expiry_badge(entry) {
@@ -391,7 +498,7 @@ function visible_entries() {
   const q = query.trim().toLocaleLowerCase();
   return entries.filter(e => (page === 'all' || e.kind === page)
     && (!active_tag || e.tags.includes(active_tag))
-    && (!q || [e.title, e.login, e.url, ...e.tags].some(v => v && v.toLocaleLowerCase().includes(q))));
+    && (!q || [e.title, e.login, e.url, ...e.tags, ...(e.usages || []).flatMap(u => [u.target, u.name])].some(v => v && v.toLocaleLowerCase().includes(q))));
 }
 function all_tags(list) {
   const counts = new Map();
@@ -433,7 +540,9 @@ function render_row(e) {
   if (e.kind === 'secret') {
     const shown = revealed.has(e.id);
     const value = scenario === 'denied' ? '<code class="locked">Нет доступа</code>' : `<code class="${shown ? 'revealed' : ''}">${esc(shown ? e.value : mask(e.value))}</code>`;
-    meta = value + (e.login ? `<span class="sep">·</span><span class="login">${esc(e.login)}</span>` : '') + tags;
+    const usages = (e.usages || []).length;
+    const usage_count = usages ? `<button class="usage-count" data-graph="${e.id}" title="Используется в ${plural(usages, 'месте', 'местах', 'местах')} — показать на графе" aria-label="Используется в ${plural(usages, 'месте', 'местах', 'местах')}, показать на графе">${icon('graph')}${usages}</button>` : '';
+    meta = value + (e.login ? `<span class="sep">·</span><span class="login">${esc(e.login)}</span>` : '') + usage_count + tags;
     actions = `<button class="icon-button" data-reveal="${e.id}" ${scenario === 'denied' ? 'disabled' : ''} aria-label="${shown ? 'Скрыть' : 'Показать'} значение" title="${shown ? 'Скрыть' : 'Показать'}">${icon(shown ? 'eye-off' : 'eye')}</button>`;
   } else {
     meta = `<code>${esc(domain_path(e.url))}</code>` + tags;
@@ -478,6 +587,140 @@ function render_settings() {
       <div class="setting"><div class="setting-icon">${icon('window')}</div><div class="setting-text"><h3>Закрытие окна</h3><p>Окно прячется, приложение остаётся в строке меню. Полный выход — ⌘Q.</p></div></div>
     </div>`;
 }
+function build_graph() {
+  const q = graph_query.trim().toLocaleLowerCase();
+  const secrets = entries.filter(e => e.kind === 'secret');
+  const edges = [];
+  secrets.forEach(s => (s.usages || []).forEach((u, i) => {
+    if (graph_kind && u.kind !== graph_kind) return;
+    if (q && ![s.title, u.target, u.name].some(v => v.toLocaleLowerCase().includes(q))) return;
+    edges.push({id: `${s.id}-${i}`, secret: s, kind: u.kind, target: u.target, key: target_key(u.kind, u.target), name: u.name});
+  }));
+  const linked = secrets.filter(s => edges.some(e => e.secret === s));
+  const order = new Map(linked.map((s, i) => [s.id, i]));
+  const targets = new Map();
+  edges.forEach(e => {
+    if (!targets.has(e.key)) targets.set(e.key, {key: e.key, kind: e.kind, target: e.target, edges: []});
+    targets.get(e.key).edges.push(e);
+  });
+  const center = t => t.edges.reduce((sum, e) => sum + order.get(e.secret.id), 0) / t.edges.length;
+  targets.forEach(t => t.edges.sort((a, b) => order.get(a.secret.id) - order.get(b.secret.id)));
+  const groups = Object.keys(usage_kinds)
+    .map(kind => ({kind, targets: [...targets.values()].filter(t => t.kind === kind).sort((a, b) => center(a) - center(b))}))
+    .filter(g => g.targets.length);
+  return {edges, linked, groups, targets};
+}
+function focused_edges(edges) {
+  if (!graph_focus) return null;
+  const lit = edges.filter(e => graph_focus.type === 'secret' ? e.secret.id === graph_focus.id : e.key === graph_focus.key);
+  return lit.length ? new Set(lit.map(e => e.id)) : null;
+}
+function render_graph() {
+  const secrets = entries.filter(e => e.kind === 'secret');
+  const all_usages = secrets.flatMap(s => (s.usages || []).map(u => ({...u, key: target_key(u.kind, u.target)})));
+  const all_targets = new Map(all_usages.map(u => [u.key, u.kind]));
+  const subtitle = all_usages.length
+    ? `${plural(secrets.filter(s => (s.usages || []).length).length, 'секрет используется', 'секрета используются', 'секретов используются')} в ${plural(all_targets.size, 'месте', 'местах', 'местах')}, ${plural(all_usages.length, 'связь', 'связи', 'связей')}. Нажмите на узел, чтобы подсветить его связи.`
+    : 'Где используется каждый секрет и как он там называется.';
+  const head = heading('Граф зависимостей', subtitle);
+  if (!all_usages.length) {
+    graph_drawn = [];
+    const action = secrets.length
+      ? `<button class="button primary" data-edit="${secrets[0].id}">${icon('plus')}Указать, где используется «${esc(secrets[0].title)}»</button>`
+      : `<button class="button primary" data-action="add">${icon('plus')}Добавить секрет</button>`;
+    return head + `<div class="list"><div class="empty"><div class="empty-icon">${icon('graph')}</div><div><strong>Связей пока нет</strong>Откройте секрет и добавьте, где он используется: репозиторий GitHub, сайт или приложение, и под каким именем он там лежит.</div>${action}</div></div>`;
+  }
+  const kind_count = kind => [...all_targets.values()].filter(k => k === kind).length;
+  const chips = `<button class="chip" data-gkind="" aria-pressed="${!graph_kind}">Все<small>${all_targets.size}</small></button>`
+    + Object.entries(usage_kinds).filter(([k]) => kind_count(k)).map(([k, v]) => `<button class="chip" data-gkind="${k}" aria-pressed="${graph_kind === k}">${icon(v.icon)}${v.chip}<small>${kind_count(k)}</small></button>`).join('');
+  const filters = `<div class="filters"><label class="search">${icon('search')}<input id="graph-search" placeholder="Найти секрет, репозиторий или имя" value="${esc(graph_query)}" autocomplete="off" aria-label="Поиск по графу"><kbd>⌘F</kbd></label><div class="chips" role="group" aria-label="Тип места">${chips}</div></div>`;
+  const g = build_graph();
+  if (!g.edges.length) {
+    graph_drawn = [];
+    return head + filters + `<div class="list"><div class="empty">Ничего не найдено${graph_query ? ` по запросу «${esc(graph_query)}»` : ''}.<button class="button quiet" data-action="clear-graph-filters">Сбросить фильтры</button></div></div>`;
+  }
+  const lit = focused_edges(g.edges);
+  const state = (is_lit, is_selected) => !lit ? '' : is_selected ? 'selected lit' : is_lit ? 'lit' : 'dim';
+  const secret_nodes = g.linked.map(s => {
+    const is_lit = lit && g.edges.some(e => e.secret === s && lit.has(e.id));
+    const is_selected = graph_focus?.type === 'secret' && graph_focus.id === s.id;
+    const level = expiry_level(s);
+    const dot = level ? `<span class="dot ${level}" title="${level === 'red' ? 'Срок истёк' : 'Скоро истекает'}"></span>` : '';
+    return `<button class="g-node ${state(is_lit, is_selected)}" data-secret-node="${s.id}" data-focus-secret="${s.id}" aria-pressed="${is_selected}"><span class="g-icon">${icon('key')}</span><span class="g-title">${esc(s.title)}</span>${dot}</button>`;
+  }).join('');
+  const target_cards = g.groups.map(group => `<div class="graph-col-label">${icon(usage_kinds[group.kind].icon)}${usage_kinds[group.kind].group}<span class="count">${group.targets.length}</span></div>` + group.targets.map(t => {
+    const is_lit = lit && t.edges.some(e => lit.has(e.id));
+    const is_selected = graph_focus?.type === 'target' && graph_focus.key === t.key;
+    const aliases = t.edges.map(e => `<button class="g-alias ${lit ? (lit.has(e.id) ? 'lit' : 'dim') : ''}" data-alias="${e.id}" data-focus-secret="${e.secret.id}" title="${esc(e.secret.title)} → ${esc(e.name)}"><span>${esc(e.name)}</span></button>`).join('');
+    return `<div class="g-target ${state(is_lit, is_selected)}"><button class="g-target-head" data-focus-target="${esc(t.key)}" aria-pressed="${is_selected}"><span class="g-icon neutral">${icon(usage_kinds[t.kind].icon)}</span><span class="g-title">${esc(t.target)}</span></button>${aliases}</div>`;
+  }).join('')).join('');
+  graph_drawn = g.edges.map(e => ({id: e.id, secret: e.secret.id, cls: [expiry_level(e.secret), lit ? (lit.has(e.id) ? 'lit' : 'dim') : ''].filter(Boolean).join(' ')}));
+  const graph = `<div class="graph" id="graph"><svg class="graph-edges" aria-hidden="true"></svg><div class="graph-cols"><div class="graph-col"><div class="graph-col-label">${icon('key')}СЕКРЕТЫ<span class="count">${g.linked.length}</span></div>${secret_nodes}</div><div class="graph-col">${target_cards}</div></div></div>`
+    + `<div class="graph-legend"><span><i></i>действует</span><span><i class="amber"></i>скоро истекает</span><span><i class="red"></i>истёк</span></div>`;
+  const unlinked = secrets.filter(s => !(s.usages || []).length);
+  const unlinked_block = unlinked.length ? `<div class="section-bar"><h2>НЕ ПРИВЯЗАНЫ</h2><span class="count">${unlinked.length}</span></div><div class="chips">${unlinked.map(s => `<button class="chip" data-edit="${s.id}" title="Указать, где используется">${icon('key')}${esc(s.title)}</button>`).join('')}</div>` : '';
+  return head + filters + graph + render_graph_detail(g, lit) + unlinked_block;
+}
+function render_graph_detail(g, lit) {
+  if (!lit) return `<p class="hint">${icon('info')}<span>Нажмите на секрет, чтобы увидеть, где он используется, или на репозиторий, сайт, приложение — чтобы увидеть, какие секреты там лежат. Перед заменой истекающего токена здесь видно все места, где его нужно обновить.</span></p>`;
+  const clear = `<button class="button quiet" data-action="clear-graph-focus">Снять выделение</button>`;
+  const external = (kind, target) => { const url = target_url(kind, target); return url ? `<a class="icon-button" data-open href="${esc(url)}" target="_blank" rel="noopener" aria-label="Открыть ${esc(target)}" title="Открыть в браузере">${icon('external')}</a>` : ''; };
+  const copy_name = name => `<button class="icon-button" data-copy-text="${esc(name)}" aria-label="Копировать имя ${esc(name)}" title="Копировать имя">${icon('copy')}</button>`;
+  let body;
+  if (graph_focus.type === 'secret') {
+    const s = entries.find(e => e.id === graph_focus.id);
+    const usages = s.usages || [];
+    const level = expiry_level(s);
+    const note = level ? `<div class="detail-note ${level}">${icon('warning')}<span>${level === 'red' ? 'Токен истёк.' : 'Токен скоро истечёт.'} После выпуска нового значения обновите его во всех местах ниже.</span></div>` : '';
+    body = `<div class="detail-head"><div class="row-icon secret">${icon('key')}</div><div class="row-text"><div class="row-title"><span>${esc(s.title)}</span>${expiry_badge(s)}</div><div class="row-meta">Используется в ${plural(usages.length, 'месте', 'местах', 'местах')}${s.login ? ` · ${esc(s.login)}` : ''}</div></div><div class="row-actions"><button class="button primary" data-copy="${s.id}" ${scenario === 'denied' ? 'disabled' : ''}>${icon('copy')}<span class="label">Копировать</span></button><button class="icon-button" data-edit="${s.id}" aria-label="Изменить ${esc(s.title)}" title="Изменить">${icon('more')}</button></div></div>${note}`
+      + usages.map(u => `<div class="detail-row"><span class="g-icon neutral">${icon(usage_kinds[u.kind].icon)}</span><span class="g-title">${esc(u.target)}</span><code title="${esc(u.name)}">${esc(u.name)}</code><span class="actions">${copy_name(u.name)}${external(u.kind, u.target)}</span></div>`).join('');
+  } else {
+    const t = g.targets.get(graph_focus.key);
+    const kind = usage_kinds[t.kind];
+    body = `<div class="detail-head"><div class="row-icon link">${icon(kind.icon)}</div><div class="row-text"><div class="row-title"><span>${esc(t.target)}</span></div><div class="row-meta">${kind.name} · ${plural(t.edges.length, 'секрет', 'секрета', 'секретов')}</div></div><div class="row-actions">${external(t.kind, t.target)}</div></div>`
+      + t.edges.map(e => {
+        const level = expiry_level(e.secret);
+        return `<div class="detail-row"><span class="g-icon">${icon('key')}</span><span class="g-title"><span>${esc(e.secret.title)}</span>${level ? `<span class="dot ${level}"></span>` : ''}</span><code title="${esc(e.name)}">${esc(e.name)}</code><span class="actions"><button class="icon-button" data-copy="${e.secret.id}" ${scenario === 'denied' ? 'disabled' : ''} aria-label="Копировать значение ${esc(e.secret.title)}" title="Копировать значение">${icon('copy')}</button><button class="icon-button" data-edit="${e.secret.id}" aria-label="Изменить ${esc(e.secret.title)}" title="Изменить">${icon('more')}</button></span></div>`;
+      }).join('');
+  }
+  return `<div class="section-bar"><h2>ВЫБРАНО</h2><span style="margin-left:auto">${clear}</span></div><div class="panel">${body}</div>`;
+}
+function align_secret_nodes(graph) {
+  const nodes = [...graph.querySelectorAll('[data-secret-node]')];
+  nodes.forEach(node => node.style.setProperty('--shift', '0px'));
+  let previous_bottom = null;
+  nodes.forEach(node => {
+    const aliases = graph_drawn.filter(e => e.secret === node.dataset.secretNode).map(e => graph.querySelector(`[data-alias="${e.id}"]`).getBoundingClientRect());
+    const target_center = aliases.reduce((sum, r) => sum + r.top + r.height / 2, 0) / aliases.length;
+    const box = node.getBoundingClientRect();
+    const natural_top = previous_bottom === null ? box.top : previous_bottom + 7;
+    const top = Math.max(natural_top, target_center - box.height / 2);
+    node.style.setProperty('--shift', `${top - natural_top}px`);
+    previous_bottom = top + box.height;
+  });
+}
+function draw_edges() {
+  const graph = document.querySelector('#graph');
+  if (!graph) return;
+  const svg = graph.querySelector('.graph-edges');
+  const box = graph.getBoundingClientRect();
+  const left = box.left + graph.clientLeft, top = box.top + graph.clientTop;
+  align_secret_nodes(graph);
+  svg.setAttribute('viewBox', `0 0 ${graph.clientWidth} ${graph.clientHeight}`);
+  svg.innerHTML = graph_drawn.map(edge => {
+    const from = graph.querySelector(`[data-secret-node="${edge.secret}"]`)?.getBoundingClientRect();
+    const to = graph.querySelector(`[data-alias="${edge.id}"]`)?.getBoundingClientRect();
+    if (!from || !to) return '';
+    const x1 = from.right - left, y1 = from.top + from.height / 2 - top;
+    const x2 = to.left - left, y2 = to.top + to.height / 2 - top;
+    const bend = Math.max(16, (x2 - x1) * .55);
+    return `<path class="${edge.cls}" d="M${x1} ${y1} C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2} ${y2}"/><circle class="${edge.cls}" cx="${x2}" cy="${y2}" r="2.5"/>`;
+  }).join('') + [...new Set(graph_drawn.map(e => e.secret))].map(id => {
+    const from = graph.querySelector(`[data-secret-node="${id}"]`)?.getBoundingClientRect();
+    const edge = graph_drawn.find(e => e.secret === id && e.cls.includes('lit')) || graph_drawn.find(e => e.secret === id);
+    return from ? `<circle class="${edge.cls}" cx="${from.right - left}" cy="${from.top + from.height / 2 - top}" r="2.5"/>` : '';
+  }).join('');
+}
 function render_tray() {
   const q = tray_query.trim().toLocaleLowerCase();
   const items = entries.filter(e => !q || e.title.toLocaleLowerCase().includes(q) || e.tags.some(t => t.includes(q))).slice(0, 7);
@@ -489,11 +732,12 @@ function render_tray() {
 }
 function render() {
   const content = document.querySelector('#content');
-  const search_focused = document.activeElement?.id === 'search';
+  const focused_id = ['search', 'graph-search'].find(id => document.activeElement?.id === id);
   const scroll = content.scrollTop;
-  content.innerHTML = page === 'settings' ? render_settings() : render_list();
+  content.innerHTML = page === 'settings' ? render_settings() : page === 'graph' ? render_graph() : render_list();
   content.scrollTop = scroll;
-  if (search_focused) { const input = content.querySelector('#search'); if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); } }
+  if (focused_id) { const input = content.querySelector('#' + focused_id); if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); } }
+  draw_edges();
   document.querySelector('#breadcrumb').textContent = labels[page];
   document.querySelectorAll('[data-page]').forEach(b => { b.classList.toggle('active', b.dataset.page === page); b.toggleAttribute('aria-current', b.dataset.page === page); });
   document.querySelector('#count-all').textContent = entries.length;
@@ -508,6 +752,7 @@ function render() {
 }
 
 function open_modal(body, actions, on_confirm) {
+  modal.className = '';
   modal.innerHTML = `<form method="dialog" id="modal-form"><div class="dialog-body">${body}</div><div class="dialog-actions">${actions}</div></form>`;
   modal.querySelector('#modal-form').addEventListener('submit', event => {
     event.preventDefault();
@@ -531,6 +776,7 @@ function entry_dialog(id, preset_kind) {
       <div class="field" data-for="secret" ${e.kind === 'secret' ? '' : 'hidden'}><label for="f-value">Значение</label><div class="input-wrap"><input id="f-value" class="mono" type="password" value="${esc(e.value)}" placeholder="ghp_…" autocomplete="off" spellcheck="false"><button type="button" class="icon-button" id="f-reveal" aria-label="Показать значение">${icon('eye')}</button></div><small>Сохраняется в Связке ключей macOS, а не в файле приложения.</small></div>
       <div class="field-row" data-for="secret" ${e.kind === 'secret' ? '' : 'hidden'}><label class="field" for="f-login">Логин <input id="f-login" value="${esc(e.login)}" placeholder="необязательно"></label><label class="field" for="f-expires">Действует до<input id="f-expires" type="date" value="${esc(e.expires)}"></label></div>
       <label class="field" for="f-url" data-for="link" ${e.kind === 'link' ? '' : 'hidden'}>Адрес<input id="f-url" class="mono" value="${esc(e.url)}" placeholder="https://" spellcheck="false"></label>
+      <div class="field" data-for="secret" ${e.kind === 'secret' ? '' : 'hidden'}><div class="usage-head"><span>Где используется</span><button type="button" class="button quiet" id="f-add-usage">${icon('plus')}Добавить место</button></div><div class="usage-list" id="f-usages">${(e.usages || []).map(usage_row).join('')}</div><small>Репозиторий GitHub, сайт или приложение и имя, под которым там лежит секрет: переменная, GitHub Secret, ключ в настройках. Связи видны на экране «Граф».</small><datalist id="known-targets">${known_targets().map(t => `<option value="${esc(t)}">`).join('')}</datalist></div>
       <label class="field" for="f-tags">Теги<input id="f-tags" value="${esc(e.tags.join(', '))}" placeholder="git, work"><small>Через запятую. Уже есть: ${all_tags(entries).map(([t]) => t).join(', ') || 'нет'}.</small></label>
       <label class="field" for="f-note">Заметка<textarea id="f-note" rows="2" placeholder="Права, где используется, кто выдал">${esc(e.note)}</textarea></label>
       <p class="field-error" hidden></p>
@@ -544,8 +790,10 @@ function entry_dialog(id, preset_kind) {
     if (!title) return show_error('Введите название.');
     if (kind === 'secret' && !value) return show_error('Вставьте значение секрета.');
     if (kind === 'link' && !/^https?:\/\/\S+\.\S+/.test(url)) return show_error('Адрес должен начинаться с http:// или https://');
+    const usages = kind === 'secret' ? [...modal.querySelectorAll('.usage-row')].map(row => ({kind: row.querySelector('[data-u=kind]').value, target: row.querySelector('[data-u=target]').value.trim(), name: row.querySelector('[data-u=name]').value.trim()})).filter(u => u.target || u.name) : [];
+    if (usages.some(u => !u.target || !u.name)) return show_error('Для каждого места укажите и адрес, и имя, под которым там лежит секрет.');
     const tags = [...new Set(modal.querySelector('#f-tags').value.split(',').map(t => t.trim().toLocaleLowerCase()).filter(Boolean))];
-    const item = {id: existing?.id || 'e' + Date.now(), kind, title, value, url, tags, login: modal.querySelector('#f-login').value.trim(), expires: modal.querySelector('#f-expires').value, note: modal.querySelector('#f-note').value.trim()};
+    const item = {id: existing?.id || 'e' + Date.now(), kind, title, value, url, tags, usages, login: modal.querySelector('#f-login').value.trim(), expires: modal.querySelector('#f-expires').value, note: modal.querySelector('#f-note').value.trim()};
     if (existing) entries = entries.map(x => x.id === existing.id ? item : x); else entries.push(item);
     render();
     toast(existing ? `Сохранено: ${title}` : `Добавлено: ${title}`);
@@ -561,6 +809,23 @@ function entry_dialog(id, preset_kind) {
     event.currentTarget.innerHTML = icon(show ? 'eye-off' : 'eye');
   });
   modal.querySelector('#f-delete')?.addEventListener('click', () => delete_dialog(existing));
+  modal.classList.add('wide');
+  const usage_list = modal.querySelector('#f-usages');
+  modal.querySelector('#f-add-usage').addEventListener('click', () => {
+    usage_list.insertAdjacentHTML('beforeend', usage_row({kind: 'repo', target: '', name: ''}));
+    usage_list.lastElementChild.querySelector('[data-u=target]').focus();
+  });
+  usage_list.addEventListener('click', event => { event.target.closest('[data-u-remove]')?.closest('.usage-row').remove(); });
+  usage_list.addEventListener('change', event => {
+    if (event.target.dataset.u === 'kind') event.target.closest('.usage-row').querySelector('[data-u=target]').placeholder = usage_kinds[event.target.value].placeholder;
+  });
+}
+function usage_row(u) {
+  const options = Object.entries(usage_kinds).map(([k, v]) => `<option value="${k}" ${u.kind === k ? 'selected' : ''}>${v.option}</option>`).join('');
+  return `<div class="usage-row"><select data-u="kind" aria-label="Тип места">${options}</select><input data-u="target" value="${esc(u.target)}" placeholder="${usage_kinds[u.kind].placeholder}" list="known-targets" spellcheck="false" autocomplete="off" aria-label="Где используется"><input data-u="name" class="mono" value="${esc(u.name)}" placeholder="NPM_TOKEN" spellcheck="false" autocomplete="off" aria-label="Имя там"><button type="button" class="icon-button" data-u-remove aria-label="Убрать место" title="Убрать">${icon('trash')}</button></div>`;
+}
+function known_targets() {
+  return [...new Set(entries.flatMap(e => (e.usages || []).map(u => u.target)))].sort((a, b) => a.localeCompare(b));
 }
 function delete_dialog(e) {
   open_modal(`<div class="dialog-icon warn">${icon('trash')}</div><h2 id="modal-title">Удалить «${esc(e.title)}»?</h2><p class="dialog-description">${e.kind === 'secret' ? 'Значение будет удалено из Связки ключей macOS. Если копии нет в резервном файле, восстановить его не получится.' : 'Ссылка исчезнет из списка и из меню в строке меню.'}</p>`,
@@ -591,7 +856,8 @@ function import_dialog() {
       if (!entries.length) entries = structuredClone(initial_entries);
       if (scenario === 'empty') scenario = 'normal';
       render();
-      toast(entries.length === initial_entries.length ? 'Импортировано 9 записей, 0 пропущено' : 'Импортировано 0 записей, 9 уже были');
+      const total = plural(initial_entries.length, 'запись', 'записи', 'записей');
+      toast(entries.length === initial_entries.length ? `Импортировано ${total}, 0 пропущено` : `Импортировано 0 записей, ${total} уже были`);
     });
   modal.querySelectorAll('[data-merge]').forEach(b => b.addEventListener('click', () => modal.querySelectorAll('[data-merge]').forEach(o => o.setAttribute('aria-pressed', String(o === b)))));
 }
@@ -609,12 +875,19 @@ document.addEventListener('click', event => {
   if (d.reveal) { revealed.has(d.reveal) ? revealed.delete(d.reveal) : revealed.add(d.reveal); render(); return; }
   if (d.edit) { entry_dialog(d.edit); return; }
   if (d.tag !== undefined) { active_tag = d.tag || null; render(); return; }
+  if (d.graph) { page = 'graph'; graph_query = ''; graph_kind = null; graph_focus = {type: 'secret', id: d.graph}; render(); document.querySelector('#content').scrollTop = 0; return; }
+  if (d.focusSecret) { graph_focus = graph_focus?.type === 'secret' && graph_focus.id === d.focusSecret ? null : {type: 'secret', id: d.focusSecret}; render(); return; }
+  if (d.focusTarget) { graph_focus = graph_focus?.type === 'target' && graph_focus.key === d.focusTarget ? null : {type: 'target', key: d.focusTarget}; render(); return; }
+  if (d.gkind !== undefined) { graph_kind = d.gkind || null; render(); return; }
+  if (d.copyText) { try { navigator.clipboard?.writeText(d.copyText).catch(() => {}); } catch (error) {} toast(`Скопировано имя: ${d.copyText}`); return; }
   if (target.hasAttribute('data-open')) { toast('Открыто в браузере по умолчанию'); return; }
   const action = d.action;
   if (action === 'add') { hide_tray(); entry_dialog(null); }
   else if (action === 'export') export_dialog();
   else if (action === 'import') import_dialog();
   else if (action === 'clear-filters') { query = ''; active_tag = null; render(); }
+  else if (action === 'clear-graph-filters') { graph_query = ''; graph_kind = null; render(); }
+  else if (action === 'clear-graph-focus') { graph_focus = null; render(); }
   else if (action === 'retry') { scenario = 'normal'; render(); toast('Доступ к Связке ключей получен'); }
   else if (action === 'toggle') target.setAttribute('aria-checked', String(target.getAttribute('aria-checked') !== 'true'));
   else if (action === 'show-window') { hide_tray(); toast('Окно Secret Holder на переднем плане'); }
@@ -627,18 +900,20 @@ document.addEventListener('dblclick', event => {
 document.addEventListener('input', event => {
   if (event.target.id === 'search') { query = event.target.value; render(); }
   if (event.target.id === 'tray-search') { tray_query = event.target.value; render_tray(); }
+  if (event.target.id === 'graph-search') { graph_query = event.target.value; render(); }
 });
 document.addEventListener('keydown', event => {
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f' && page !== 'settings' && !modal.open) { event.preventDefault(); document.querySelector('#search')?.focus(); }
-  if (event.key === 'Escape') hide_tray();
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f' && page !== 'settings' && !modal.open) { event.preventDefault(); document.querySelector(page === 'graph' ? '#graph-search' : '#search')?.focus(); }
+  if (event.key === 'Escape') { hide_tray(); if (page === 'graph' && graph_focus && !modal.open) { graph_focus = null; render(); } }
 });
+new ResizeObserver(() => draw_edges()).observe(document.querySelector('#content'));
 document.querySelector('#scenario').addEventListener('change', event => {
   scenario = event.target.value;
   entries = scenario === 'empty' ? [] : (entries.length ? entries : structuredClone(initial_entries));
   render();
 });
 document.querySelector('#reset-demo').addEventListener('click', () => {
-  entries = structuredClone(initial_entries); page = 'all'; active_tag = null; query = ''; tray_query = ''; scenario = 'normal'; revealed = new Set(); render();
+  entries = structuredClone(initial_entries); page = 'all'; active_tag = null; query = ''; tray_query = ''; scenario = 'normal'; revealed = new Set(); graph_query = ''; graph_kind = null; graph_focus = null; render();
 });
 document.documentElement.dataset.palette = 'midnight';
 render();
