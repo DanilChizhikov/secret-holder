@@ -66,6 +66,16 @@ class EntryActions(QObject):
         url = QUrl(entry.url)
         QDesktopServices.openUrl(url)
 
+    def copy_usage_name(self, name: str) -> None:
+        self._copier.copy_usage_name(name)
+        self._notify(f"Скопировано имя: {name}")
+
+    def open_address(self, address: str) -> None:
+        if not address:
+            return
+        url = QUrl(address)
+        QDesktopServices.openUrl(url)
+
     def add_entry(self, default_kind: EntryKind) -> None:
         self._open_dialog(None, default_kind)
 

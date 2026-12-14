@@ -5,6 +5,7 @@ macOS app for keeping access tokens and frequently used links at hand. Every ent
 - Secret values live in the macOS Keychain (service `secret-holder`). Titles, tags and links are stored in `~/Library/Application Support/SecretHolder/entries.json`.
 - Copied secrets are marked as concealed, so clipboard managers do not keep them.
 - Search, tag filters, optional expiry date with a warning badge.
+- Each secret can list where it is used (GitHub repositories, sites, apps) and the name it has there. The Graph screen shows all these dependencies at once, so before rotating a token you can see every place to update.
 - Export and import of all entries into a password-encrypted `.shbackup` file (scrypt + AES-256-GCM).
 - The storage layer is built around the `Vault` protocol, so a remote server backend can be added next to the local Keychain one.
 

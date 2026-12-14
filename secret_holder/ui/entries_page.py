@@ -37,6 +37,7 @@ HINT_ICON_SIZE = 13
 
 class EntriesPage(QWidget):
     import_requested = Signal()
+    graph_requested = Signal(str)
 
     def __init__(self, vault: Vault, actions: EntryActions, context: UiContext, today_provider: Callable[[], date], parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -253,6 +254,7 @@ class EntriesPage(QWidget):
         row.reveal_requested.connect(self._toggle_reveal)
         row.open_requested.connect(self._actions.open_link)
         row.edit_requested.connect(self._actions.edit_entry)
+        row.graph_requested.connect(self.graph_requested.emit)
 
     def _copy(self, entry_id: str) -> None:
         was_copied = self._actions.copy(entry_id)
