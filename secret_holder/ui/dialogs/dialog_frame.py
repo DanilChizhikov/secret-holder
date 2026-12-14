@@ -18,13 +18,13 @@ DIALOG_GLYPH_SIZE = 18
 
 
 class DialogFrame(QDialog):
-    def __init__(self, context: UiContext, window_title: str, parent: QWidget | None = None) -> None:
+    def __init__(self, context: UiContext, window_title: str, parent: QWidget | None = None, width: int = DIALOG_WIDTH) -> None:
         super().__init__(parent)
         self._context = context
         self.factory = WidgetFactory(context)
         self.setWindowTitle(window_title)
         self.setModal(True)
-        self.setFixedWidth(DIALOG_WIDTH)
+        self.setFixedWidth(width)
         outer_layout = QVBoxLayout(self)
         outer_layout.setContentsMargins(0, 0, 0, 0)
         outer_layout.setSpacing(0)
