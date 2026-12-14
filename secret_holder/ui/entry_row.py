@@ -1,9 +1,10 @@
-from PySide6.QtCore import Qt, QTimer, Signal
+from PySide6.QtCore import QSize, Qt, QTimer, Signal
 from PySide6.QtGui import QMouseEvent
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QFrame, QHBoxLayout, QLabel, QToolButton, QVBoxLayout, QWidget
 
 from secret_holder.domain.entry import Entry
 from secret_holder.domain.expiry import ExpiryLevel, ExpiryNotice
+from secret_holder.ui.plural import plural
 from secret_holder.ui.ui_context import UiContext
 from secret_holder.ui.widgets.elided_label import ElidedLabel
 from secret_holder.ui.widgets.factory import WidgetFactory
@@ -15,6 +16,7 @@ VALUE_MIN_WIDTH = 96
 USERNAME_MAX_WIDTH = 110
 ROW_ICON_SIZE = 32
 ROW_GLYPH_SIZE = 16
+USAGE_COUNT_GLYPH_SIZE = 12
 
 
 class EntryRow(QFrame):
@@ -22,6 +24,7 @@ class EntryRow(QFrame):
     reveal_requested = Signal(str)
     open_requested = Signal(str)
     edit_requested = Signal(str)
+    graph_requested = Signal(str)
 
     def __init__(self, entry: Entry, context: UiContext, is_first: bool, expiry_notice: ExpiryNotice | None, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -119,11 +122,31 @@ class EntryRow(QFrame):
             username_label.setObjectName("rowMeta")
             username_label.setMaximumWidth(USERNAME_MAX_WIDTH)
             meta_row.addWidget(username_label)
+        if self._entry.usages:
+            usage_count_button = self._build_usage_count_button()
+            meta_row.addWidget(usage_count_button)
         meta_row.addStretch(1)
         if self._entry.tags:
             tags_text = ", ".join(self._entry.tags)
             self.setToolTip(f"Теги: {tags_text}")
         return meta_row
+
+    def _build_usage_count_button(self) -> QToolButton:
+        usage_count = len(self._entry.usages)
+        places_text = plural(usage_count, "месте", "местах", "местах")
+        button = QToolButton()
+        button.setObjectName("usageCount")
+        button.setCursor(Qt.CursorShape.PointingHandCursor)
+        button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
+        button.setText(str(usage_count))
+        button.setToolTip(f"Используется в {places_text} — показать на графе")
+        colors = self._context.colors
+        icon = self._context.icons.icon("graph", colors.faint, USAGE_COUNT_GLYPH_SIZE)
+        icon_size = QSize(USAGE_COUNT_GLYPH_SIZE, USAGE_COUNT_GLYPH_SIZE)
+        button.setIcon(icon)
+        button.setIconSize(icon_size)
+        button.clicked.connect(self._emit_graph)
+        return button
 
     def _build_actions(self) -> QHBoxLayout:
         actions = QHBoxLayout()
@@ -169,3 +192,6 @@ class EntryRow(QFrame):
 
     def _emit_edit(self) -> None:
         self.edit_requested.emit(self._entry.id)
+
+    def _emit_graph(self) -> None:
+        self.graph_requested.emit(self._entry.id)

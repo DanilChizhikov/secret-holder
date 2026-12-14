@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date
 
 from PySide6.QtCore import QDate
@@ -17,6 +18,7 @@ from secret_holder.domain.entry import Entry, EntryKind
 from secret_holder.domain.entry_form import EntryFormData
 from secret_holder.ui.dialogs.dialog_frame import DialogFrame
 from secret_holder.ui.dialogs.form_fields import error_label, labeled_field, show_error
+from secret_holder.ui.dialogs.usage_list_editor import UsageListEditor
 from secret_holder.ui.ui_context import UiContext
 from secret_holder.ui.widgets.segmented_control import SegmentedControl, SegmentOption
 
@@ -25,6 +27,13 @@ DeleteHandler = Callable[[], bool]
 DEFAULT_EXPIRY_DAYS = 90
 NOTE_HEIGHT = 62
 REVEAL_ICON_SIZE = 16
+ENTRY_DIALOG_WIDTH = 480
+
+
+@dataclass(frozen=True)
+class EntrySuggestions:
+    tags: list[str]
+    targets: list[str]
 
 
 class EntryDialog(DialogFrame):
@@ -33,13 +42,13 @@ class EntryDialog(DialogFrame):
         context: UiContext,
         existing: Entry | None,
         default_kind: EntryKind,
-        known_tags: list[str],
+        suggestions: EntrySuggestions,
         on_submit: SubmitHandler,
         on_delete: DeleteHandler | None,
         parent: QWidget | None = None,
     ) -> None:
         window_title = "Изменить запись" if existing else "Новая запись"
-        super().__init__(context, window_title, parent)
+        super().__init__(context, window_title, parent, ENTRY_DIALOG_WIDTH)
         self._existing = existing
         self._on_submit = on_submit
         self._on_delete = on_delete
@@ -54,12 +63,12 @@ class EntryDialog(DialogFrame):
         kind_field = labeled_field(self.factory, "Тип", self._kind_control)
         self._title_input = self._line_edit(existing.title if existing else "", "GitHub · personal")
         title_field = labeled_field(self.factory, "Название", self._title_input)
-        self._secret_fields = self._build_secret_fields(existing)
+        self._secret_fields = self._build_secret_fields(existing, suggestions.targets)
         self._url_input = self._line_edit(existing.url if existing else "", "https://", monospace=True)
         self._link_fields = labeled_field(self.factory, "Адрес", self._url_input)
         tags_value = ", ".join(existing.tags) if existing else ""
         self._tags_input = self._line_edit(tags_value, "git, work")
-        known_tags_text = ", ".join(known_tags) if known_tags else "нет"
+        known_tags_text = ", ".join(suggestions.tags) if suggestions.tags else "нет"
         tags_hint = f"Через запятую. Уже есть: {known_tags_text}."
         tags_field = labeled_field(self.factory, "Теги", self._tags_input, tags_hint)
         self._note_input = QPlainTextEdit(existing.note if existing else "")
@@ -82,7 +91,7 @@ class EntryDialog(DialogFrame):
         control.value_changed.connect(self._apply_kind)
         return control
 
-    def _build_secret_fields(self, existing: Entry | None) -> QWidget:
+    def _build_secret_fields(self, existing: Entry | None, known_targets: list[str]) -> QWidget:
         container = QWidget()
         layout = QVBoxLayout(container)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -101,8 +110,11 @@ class EntryDialog(DialogFrame):
         pair_row.setSpacing(12)
         pair_row.addWidget(username_field, 1)
         pair_row.addWidget(expiry_field, 1)
+        existing_usages = existing.usages if existing else ()
+        self._usage_editor = UsageListEditor(self._context, existing_usages, known_targets)
         layout.addWidget(value_field)
         layout.addLayout(pair_row)
+        layout.addWidget(self._usage_editor)
         return container
 
     def _build_reveal_action(self) -> QAction:
@@ -175,6 +187,7 @@ class EntryDialog(DialogFrame):
         url = self._url_input.text()
         tags_text = self._tags_input.text()
         note = self._note_input.toPlainText()
+        usages = self._usage_editor.usages()
         return EntryFormData(
             kind=kind,
             title=title,
@@ -184,6 +197,7 @@ class EntryDialog(DialogFrame):
             tags_text=tags_text,
             note=note,
             expires_on=expires_on,
+            usages=usages,
         )
 
     def _submit(self) -> None:

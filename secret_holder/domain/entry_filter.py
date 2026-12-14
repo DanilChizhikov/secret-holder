@@ -26,5 +26,6 @@ class EntryFilter:
         needle = text.strip().casefold()
         if not needle:
             return True
-        searchable_values = (entry.title, entry.username, entry.url, *entry.tags)
+        usage_values = [value for usage in entry.usages for value in (usage.target, usage.name)]
+        searchable_values = (entry.title, entry.username, entry.url, *entry.tags, *usage_values)
         return any(needle in value.casefold() for value in searchable_values)

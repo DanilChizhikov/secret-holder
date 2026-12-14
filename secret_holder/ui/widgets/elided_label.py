@@ -23,7 +23,9 @@ class ElidedLabel(QLabel):
         base_hint = super().sizeHint()
         metrics = self.fontMetrics()
         text_width = metrics.horizontalAdvance(self._full_text)
-        return QSize(text_width + 2, base_hint.height())
+        margins = self.contentsMargins()
+        horizontal_margins = margins.left() + margins.right()
+        return QSize(text_width + 2 + horizontal_margins, base_hint.height())
 
     def minimumSizeHint(self) -> QSize:
         base_hint = super().minimumSizeHint()
@@ -39,7 +41,8 @@ class ElidedLabel(QLabel):
 
     def _apply_elision(self) -> None:
         metrics = self.fontMetrics()
-        available_width = max(self.width(), 0)
+        content_rect = self.contentsRect()
+        available_width = max(content_rect.width(), 0)
         elided_text = metrics.elidedText(self._full_text, Qt.TextElideMode.ElideRight, available_width)
         if elided_text != self.text():
             super().setText(elided_text)

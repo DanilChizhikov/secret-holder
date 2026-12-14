@@ -5,6 +5,7 @@ from datetime import date
 
 import pytest
 
+from secret_holder.domain.secret_usage import SecretUsage, UsageKind
 from secret_holder.storage.app_paths import AppPaths
 from secret_holder.storage.app_settings import (
     AppSettings,
@@ -147,3 +148,26 @@ def test_vault_factory_rejects_remote_backend(tmp_path):
 
     with pytest.raises(UnsupportedStorageError):
         factory.create(remote_settings)
+
+
+def test_metadata_store_roundtrip_keeps_usages(tmp_path):
+    store = make_metadata_store(tmp_path)
+    usages = (SecretUsage(UsageKind.REPOSITORY, "acme/infra", "GH_PAT"), SecretUsage(UsageKind.WEBSITE, "vercel.com/acme", "TOKEN"))
+    secret = replace(make_secret(), usages=usages)
+
+    store.save([secret])
+
+    assert store.load() == [secret]
+
+
+def test_metadata_store_reads_files_written_before_usages(tmp_path):
+    store = make_metadata_store(tmp_path)
+    store.save([make_secret()])
+    document = json.loads((tmp_path / "entries.json").read_text())
+    for record in document["entries"]:
+        del record["usages"]
+    (tmp_path / "entries.json").write_text(json.dumps(document))
+
+    reloaded = store.load()
+
+    assert reloaded == [make_secret()]
