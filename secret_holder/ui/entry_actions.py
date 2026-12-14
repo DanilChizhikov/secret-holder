@@ -13,7 +13,7 @@ from secret_holder.services.entry_copier import EntryCopier
 from secret_holder.storage.errors import VaultError
 from secret_holder.storage.vault import Vault
 from secret_holder.ui.dialogs.confirm_dialog import ConfirmDialog
-from secret_holder.ui.dialogs.entry_dialog import EntryDialog
+from secret_holder.ui.dialogs.entry_dialog import EntryDialog, EntrySuggestions
 from secret_holder.ui.notifier import Notifier
 from secret_holder.ui.ui_context import UiContext
 from secret_holder.ui.vault_events import VaultEvents
@@ -77,9 +77,11 @@ class EntryActions(QObject):
     def _open_dialog(self, existing: Entry | None, default_kind: EntryKind) -> None:
         entries = self._vault.list_entries()
         known_tags = [tag for tag, _ in count_tags(entries)]
+        known_targets = sorted({usage.target for entry in entries for usage in entry.usages}, key=str.casefold)
+        suggestions = EntrySuggestions(known_tags, known_targets)
         submit_handler = self._make_submit_handler(existing)
         delete_handler = self._make_delete_handler(existing) if existing else None
-        dialog = EntryDialog(self._context, existing, default_kind, known_tags, submit_handler, delete_handler, self._dialog_parent)
+        dialog = EntryDialog(self._context, existing, default_kind, suggestions, submit_handler, delete_handler, self._dialog_parent)
         dialog.exec()
         if dialog.was_deleted and existing is not None:
             self._notify(f"Удалено: {existing.title}")

@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from enum import StrEnum
 
+from secret_holder.domain.secret_usage import SecretUsage
+
 
 class EntryKind(StrEnum):
     SECRET = "secret"
@@ -21,6 +23,7 @@ class Entry:
     note: str = ""
     expires_on: date | None = None
     secret_hint: str = ""
+    usages: tuple[SecretUsage, ...] = ()
 
     @property
     def is_secret(self) -> bool:

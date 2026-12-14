@@ -1,8 +1,10 @@
 import json
+from dataclasses import replace
 
 import pytest
 
 from secret_holder.domain.entry_serializer import EntrySerializer
+from secret_holder.domain.secret_usage import SecretUsage, UsageKind
 from secret_holder.storage.atomic_file_writer import AtomicFileWriter
 from secret_holder.transfer.backup_cipher import BackupCipher, ScryptCost
 from secret_holder.transfer.backup_service import BackupService, ImportStrategy
@@ -115,3 +117,17 @@ def test_password_policy():
     assert policy.check_new_password("short", "short") is not None
     assert policy.check_new_password("long enough", "different") == "Пароли не совпадают."
     assert policy.check_new_password("long enough", "long enough") is None
+
+
+def test_export_then_import_keeps_usages(tmp_path):
+    source_vault = make_vault(tmp_path / "source", InMemorySecretStore())
+    usages = (SecretUsage(UsageKind.REPOSITORY, "acme/infra", "GH_PAT"), SecretUsage(UsageKind.APPLICATION, "Terraform Cloud", "aws-staging"))
+    secret = replace(make_secret(), usages=usages)
+    source_vault.save(secret, "ghp_value")
+    backup_path = tmp_path / "backup.shbackup"
+    make_service(source_vault).export_to(backup_path, PASSWORD)
+    target_vault = make_vault(tmp_path / "target", InMemorySecretStore())
+
+    make_service(target_vault).import_from(backup_path, PASSWORD, ImportStrategy.SKIP_EXISTING)
+
+    assert target_vault.get_entry("gh").usages == usages

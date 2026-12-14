@@ -42,6 +42,9 @@ QLineEdit:disabled, QDateEdit:disabled { color: $dim; }
 QLineEdit#searchField { padding: 6px 10px; }
 QLineEdit[monospace="true"] { font-family: "Menlo"; }
 QDateEdit::drop-down { border: none; width: 22px; }
+QComboBox { background: $field; border: 1px solid $line_strong; border-radius: 6px; padding: 6px 8px; color: $text; font-size: 12px; }
+QComboBox:focus { border: 1px solid $accent; }
+QComboBox QAbstractItemView { background: $dialog; border: 1px solid $line_strong; color: $text; selection-background-color: $accent; selection-color: $accent_ink; }
 
 QPushButton#chip { border-radius: 11px; padding: 3px 10px; background: transparent; color: $muted; border: 1px solid $line_strong; font-size: 11px; min-height: 14px; }
 QPushButton#chip:hover { color: $text_secondary; background: transparent; }
