@@ -1,6 +1,7 @@
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QCloseEvent, QHideEvent, QShowEvent
 from PySide6.QtWidgets import (
+    QDialog,
     QHBoxLayout,
     QLabel,
     QMainWindow,
@@ -9,6 +10,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from secret_holder.ui.dock_visibility import DockVisibility
 from secret_holder.ui.mac_title_bar import hide_native_title
 from secret_holder.ui.sidebar import Sidebar, WindowDragArea
 from secret_holder.ui.ui_context import UiContext
@@ -26,10 +28,20 @@ FOOTER_DOT_SIZE = 5
 
 class MainWindow(QMainWindow):
     window_hidden = Signal()
+    window_shown = Signal()
 
-    def __init__(self, context: UiContext, sidebar: Sidebar, pages: dict[str, QWidget], page_titles: dict[str, str]) -> None:
+    def __init__(
+        self,
+        context: UiContext,
+        sidebar: Sidebar,
+        pages: dict[str, QWidget],
+        page_titles: dict[str, str],
+        lock_screen: QWidget,
+        dock_visibility: DockVisibility,
+    ) -> None:
         super().__init__()
         self._context = context
+        self._dock_visibility = dock_visibility
         self._factory = WidgetFactory(context)
         self._sidebar = sidebar
         self._page_titles = page_titles
@@ -58,7 +70,10 @@ class MainWindow(QMainWindow):
         content_column.addWidget(footer)
         surface_layout.addWidget(sidebar)
         surface_layout.addLayout(content_column, 1)
-        self.setCentralWidget(surface)
+        self._root_stack = QStackedWidget()
+        self._surface_index = self._root_stack.addWidget(surface)
+        self._lock_index = self._root_stack.addWidget(lock_screen)
+        self.setCentralWidget(self._root_stack)
         self.toast = Toast(context, surface)
         sidebar.page_selected.connect(self.show_page)
 
@@ -81,7 +96,14 @@ class MainWindow(QMainWindow):
         radius = FOOTER_DOT_SIZE // 2
         self._footer_dot.setStyleSheet(f"background: {color}; border-radius: {radius}px;")
 
+    def set_locked(self, locked: bool) -> None:
+        if locked:
+            self._close_open_dialogs()
+        root_index = self._lock_index if locked else self._surface_index
+        self._root_stack.setCurrentIndex(root_index)
+
     def bring_to_front(self) -> None:
+        self._dock_visibility.show_in_dock()
         self.show()
         self.setWindowState(self.windowState() & ~Qt.WindowState.WindowMinimized)
         self.raise_()
@@ -100,10 +122,18 @@ class MainWindow(QMainWindow):
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
         hide_native_title(self)
+        self.window_shown.emit()
 
     def hideEvent(self, event: QHideEvent) -> None:
         super().hideEvent(event)
+        if not self.isVisible():
+            self._dock_visibility.hide_from_dock()
         self.window_hidden.emit()
+
+    def _close_open_dialogs(self) -> None:
+        for dialog in self.findChildren(QDialog):
+            if dialog.isVisible():
+                dialog.reject()
 
     def _extend_content_under_title_bar(self) -> None:
         window_type = Qt.WindowType

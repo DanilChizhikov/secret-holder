@@ -130,7 +130,7 @@ def test_vault_reports_missing_keychain_value(tmp_path):
 def test_settings_store_roundtrip_and_defaults(tmp_path):
     settings_file = tmp_path / "settings.json"
     store = SettingsStore(settings_file, AtomicFileWriter())
-    changed = AppSettings(show_menu_bar_icon=False)
+    changed = AppSettings(auto_lock_minutes=15)
 
     defaults = store.load()
     store.save(changed)
@@ -148,6 +148,32 @@ def test_vault_factory_rejects_remote_backend(tmp_path):
 
     with pytest.raises(UnsupportedStorageError):
         factory.create(remote_settings)
+
+
+def test_settings_store_falls_back_to_default_auto_lock_for_unknown_value(tmp_path):
+    settings_file = tmp_path / "settings.json"
+    settings_file.write_text(json.dumps({"auto_lock_minutes": 7}))
+    store = SettingsStore(settings_file, AtomicFileWriter())
+
+    loaded = store.load()
+
+    assert loaded.auto_lock_minutes == AppSettings().auto_lock_minutes
+
+
+def test_settings_store_ignores_removed_menu_bar_icon_setting(tmp_path):
+    settings_file = tmp_path / "settings.json"
+    settings_file.write_text(json.dumps({"show_menu_bar_icon": False, "auto_lock_minutes": 60}))
+    store = SettingsStore(settings_file, AtomicFileWriter())
+
+    loaded = store.load()
+
+    assert loaded == AppSettings(auto_lock_minutes=60)
+
+
+def test_app_paths_use_separate_keychain_service_for_lock(tmp_path):
+    paths = AppPaths(tmp_path, "secret-holder-test")
+
+    assert paths.lock_keychain_service == "secret-holder-test-lock"
 
 
 def test_metadata_store_roundtrip_keeps_usages(tmp_path):
